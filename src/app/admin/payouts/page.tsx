@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPaise } from "@/lib/money";
@@ -13,6 +14,7 @@ type Creator = { email: string; name: string | null };
 type Row = PayoutRequest & { creator: Creator | null };
 
 export default async function AdminPayouts() {
+  await requireAdmin();
   const db = createAdminClient();
   const [{ data: pendingRows }, { data: recentRows }, { data: payouts }] = await Promise.all([
     db.from("payout_requests").select("*, creator:profiles!payout_requests_creator_id_fkey(email, name)").eq("status", "pending").order("created_at"),
