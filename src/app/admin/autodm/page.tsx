@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { Badge, EmptyState, Notice, PageTitle } from "@/components/ui";
@@ -8,6 +9,7 @@ export const metadata = { title: "AutoDM access" };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 
 export default async function AdminAutodmAccess() {
+  await requireAdmin();
   const db = createAdminClient();
   const { data } = await db.from("autodm_access_requests").select("creator_id, ig_username, facebook, status, created_at, decided_at").order("created_at", { ascending: false }).limit(300);
   const rows = data ?? [];

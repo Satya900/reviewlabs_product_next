@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPaise } from "@/lib/money";
@@ -6,6 +7,7 @@ import { currentTier } from "@/lib/plans";
 import { attributionLabel, type Attribution } from "@/lib/ad-click";
 
 export default async function AdminCreators() {
+  await requireAdmin();
   const db = createAdminClient();
   const [{ data: profiles }, { data: balances }] = await Promise.all([
     db.from("profiles").select("id, email, name, is_admin, plan, plan_status, plan_current_period_end, payout_upi, payout_account_number, payout_bank_submitted_at, payout_bank_name, email_verified_at, signup_attribution, created_at").order("created_at"),

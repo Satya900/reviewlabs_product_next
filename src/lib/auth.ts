@@ -65,6 +65,9 @@ export async function requirePlan(): Promise<Profile> {
   return profile;
 }
 
+// Call it in every admin page and action, not only in the admin layout: a
+// layout doesn't re-run on client navigation and doesn't stop its pages from
+// rendering.
 export async function requireAdmin(): Promise<Profile> {
   const profile = await requireCreator();
   if (!profile.is_admin) redirect("/dashboard");

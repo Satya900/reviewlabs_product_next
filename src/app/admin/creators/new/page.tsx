@@ -1,10 +1,12 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { PageTitle, Panel } from "@/components/ui";
 import { CreateCreatorForm } from "../../forms";
 
 export const metadata = { title: "Add a creator" };
 
-export default function NewCreator() {
+export default async function NewCreator() {
+  await requireAdmin();
   return (
     <>
       <div className="space-y-1">

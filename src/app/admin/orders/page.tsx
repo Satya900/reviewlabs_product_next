@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { OrdersTable } from "@/components/orders-table";
 import { PageTitle, buttonClass } from "@/components/ui";
@@ -5,6 +6,7 @@ import type { Order } from "@/lib/types";
 import { RefundForm } from "../forms";
 
 export default async function AdminOrders() {
+  await requireAdmin();
   const { data: orders } = await createAdminClient()
     .from("orders")
     .select("*")
