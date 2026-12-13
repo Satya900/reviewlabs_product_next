@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, EmptyState, PageTitle } from "@/components/ui";
 import { RequestStatus } from "./request-status";
@@ -7,6 +8,7 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyl
 type Row = { id: string; name: string; email: string; phone: string; business: string; website: string; monthly_volume: string; requirements: string; status: string; created_at: string };
 
 export default async function AdminRequests() {
+  await requireAdmin();
   const { data } = await createAdminClient().from("custom_requests").select("*").order("created_at", { ascending: false }).limit(200);
   const rows = (data ?? []) as Row[];
   return (

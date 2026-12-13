@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPaise } from "@/lib/money";
@@ -10,6 +11,7 @@ export const metadata = { title: "GST invoices" };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
 export default async function AdminInvoices() {
+  await requireAdmin();
   const db = createAdminClient();
   const [{ data: settings }, { data: invoices }] = await Promise.all([
     db.from("gst_settings").select("legal_name, trade_name, gstin, address, sac").eq("id", 1).single(),
