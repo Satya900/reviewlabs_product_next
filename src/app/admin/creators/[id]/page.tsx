@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui";
 import { chequeUrl } from "@/lib/payout-requests";
 
 export default async function AdminCreator({ params }: PageProps<"/admin/creators/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   const db = createAdminClient();
   const [{ data: p }, { data: balance }, { data: entries }, { data: payouts }] = await Promise.all([
