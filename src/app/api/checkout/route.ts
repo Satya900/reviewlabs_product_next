@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { razorpay } from "@/lib/razorpay";
 import { createOrder as createPayPalOrder } from "@/lib/paypal";
-import { env } from "@/lib/env";
 import { clientIp } from "@/lib/request";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { applyCoupon } from "@/lib/coupons";
@@ -14,7 +12,7 @@ const schema = z.object({
   pageId: z.uuid(),
   name: z.string().trim().min(1).max(120),
   email: z.email().max(200),
-  // Required for INR stores (Razorpay asks for it); optional for USD stores.
+  // Optional; older clients sent it.
   phone: z.union([z.string().trim().regex(/^\+?[0-9\s-]{8,16}$/, "Invalid phone number"), z.literal("")]).default(""),
   responses: z.record(z.string(), z.string().max(2000)).default({}),
   sourceUrl: z.url().max(2000).optional(),
@@ -45,15 +43,10 @@ export async function POST(request: Request) {
   if (!page) return NextResponse.json({ error: "This page is not available" }, { status: 404 });
   // No plan or trial: the creator's store is offline.
   if (!(await creatorHasPlan(page.creator_id))) return NextResponse.json({ error: "This store isn't taking orders right now." }, { status: 403 });
-  const paypal = page.currency === "USD";
-  if (!paypal && !input.phone) return NextResponse.json({ error: "Enter your phone number" }, { status: 400 });
-  // USD stores are paid into the creator's own PayPal.
-  let payee: { merchantId: string; name: string } | null = null;
-  if (paypal) {
-    const { data: creator } = await admin.from("profiles").select("paypal_merchant_id, name").eq("id", page.creator_id).single();
-    if (!creator?.paypal_merchant_id) return NextResponse.json({ error: "This store isn't taking orders right now." }, { status: 403 });
-    payee = { merchantId: creator.paypal_merchant_id, name: creator.name ?? page.title };
-  }
+  // Buyers pay the creator's own PayPal account.
+  const { data: creator } = await admin.from("profiles").select("paypal_merchant_id, name").eq("id", page.creator_id).single();
+  if (!creator?.paypal_merchant_id) return NextResponse.json({ error: "This store isn't taking orders right now." }, { status: 403 });
+  const payee = { merchantId: creator.paypal_merchant_id as string, name: (creator.name as string | null) ?? page.title };
 
   const { data: fields } = await admin.from("page_fields").select("*").eq("page_id", page.id).order("position");
 
@@ -120,7 +113,7 @@ export async function POST(request: Request) {
       offer_title: offer?.title ?? null,
       offer_price_paise: offer?.price_paise ?? 0,
       currency: page.currency,
-      provider: paypal ? "paypal" : "razorpay",
+      provider: "paypal",
       marketing_opt_in: input.marketingOptIn === true,
       tracking: {
         source_url: input.sourceUrl,
@@ -136,48 +129,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not start checkout" }, { status: 500 });
   }
 
-  if (payee) {
-    try {
-      const ppOrder = await createPayPalOrder({
-        orderId: order.id,
-        amountMinor: amountPaise,
-        currency: page.currency,
-        payeeMerchantId: payee.merchantId,
-        description: offer ? `${page.title} + ${offer.title}` : page.title,
-        brandName: payee.name,
-      });
-      await admin.from("orders").update({ paypal_order_id: ppOrder.id }).eq("id", order.id);
-      return NextResponse.json({ orderId: order.id, provider: "paypal", paypalOrderId: ppOrder.id });
-    } catch (e) {
-      console.error("[checkout] paypal order", (e as Error).message);
-      await admin.from("orders").update({ status: "failed" }).eq("id", order.id);
-      return NextResponse.json({ error: "Payment gateway unavailable, please retry" }, { status: 502 });
-    }
-  }
-
-  let razorpayOrderId: string;
   try {
-    const rzpOrder = await razorpay().orders.create({
-      amount: amountPaise,
+    const ppOrder = await createPayPalOrder({
+      orderId: order.id,
+      amountMinor: amountPaise,
       currency: page.currency,
-      receipt: order.id,
-      notes: { order_id: order.id, page_id: page.id, ...(offer ? { offer_id: offer.id } : {}) },
+      payeeMerchantId: payee.merchantId,
+      description: offer ? `${page.title} + ${offer.title}` : page.title,
+      brandName: payee.name,
     });
-    razorpayOrderId = rzpOrder.id;
+    await admin.from("orders").update({ paypal_order_id: ppOrder.id }).eq("id", order.id);
+    return NextResponse.json({ orderId: order.id, paypalOrderId: ppOrder.id });
   } catch (e) {
-    console.error("[checkout] razorpay order", e);
+    console.error("[checkout] paypal order", (e as Error).message);
     await admin.from("orders").update({ status: "failed" }).eq("id", order.id);
     return NextResponse.json({ error: "Payment gateway unavailable, please retry" }, { status: 502 });
   }
-
-  await admin.from("orders").update({ razorpay_order_id: razorpayOrderId }).eq("id", order.id);
-
-  return NextResponse.json({
-    orderId: order.id,
-    provider: "razorpay",
-    razorpayOrderId,
-    amount: amountPaise,
-    currency: page.currency,
-    keyId: env.razorpayKeyId(),
-  });
 }

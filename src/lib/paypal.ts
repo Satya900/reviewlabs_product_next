@@ -9,6 +9,8 @@ import { decimalStringToMinor, minorToDecimalString } from "@/lib/money";
 // ("pay another account"). We capture it, but refunds happen in the
 // creator's PayPal. No platform fee is taken, which would need PayPal's
 // partner programme.
+//
+// Plans: PayPal subscriptions into Reviewlabs' own account (below).
 
 const apiBase = () => (env.paypalEnv() === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
 const webBase = () => (env.paypalEnv() === "live" ? "https://www.paypal.com" : "https://www.sandbox.paypal.com");
@@ -130,6 +132,82 @@ export function captureAmounts(capture: PayPalCapture): { amountMinor: number; c
   if (amountMinor === null) return null;
   const fee = capture.seller_receivable_breakdown?.paypal_fee?.value;
   return { amountMinor, currency: capture.amount.currency_code, feeMinor: (fee && decimalStringToMinor(fee)) || 0 };
+}
+
+// ---------------------------------------------------------------- plan subscriptions
+// Creator and Pro plans are PayPal subscriptions into Reviewlabs' own account.
+// The creator approves on PayPal's site and comes back to /api/billing/return.
+
+export type PayPalSubscription = {
+  id: string;
+  status: "APPROVAL_PENDING" | "APPROVED" | "ACTIVE" | "SUSPENDED" | "CANCELLED" | "EXPIRED";
+  plan_id: string;
+  start_time?: string;
+  custom_id?: string;
+  billing_info?: { next_billing_time?: string; failed_payments_count?: number; last_payment?: { amount: Amount; time: string } };
+  links?: { rel: string; href: string }[];
+};
+
+export async function createSubscription(input: {
+  planId: string;
+  creatorId: string;
+  // Billing starts here (the end of the trial, or of the Creator period on an upgrade).
+  startTime?: Date;
+  // Charged straight away: the prorated part of an upgrade.
+  setupFee?: { minor: number; currency: string };
+  returnUrl: string;
+  cancelUrl: string;
+  email: string;
+  name: string | null;
+}): Promise<{ subscription: PayPalSubscription; approveUrl: string }> {
+  const subscription = await api<PayPalSubscription>("/v1/billing/subscriptions", {
+    method: "POST",
+    body: {
+      plan_id: input.planId,
+      custom_id: input.creatorId,
+      ...(input.startTime ? { start_time: input.startTime.toISOString() } : {}),
+      ...(input.setupFee
+        ? { plan: { payment_preferences: { setup_fee: { currency_code: input.setupFee.currency, value: minorToDecimalString(input.setupFee.minor) }, setup_fee_failure_action: "CANCEL" } } }
+        : {}),
+      subscriber: { email_address: input.email, ...(input.name ? { name: { given_name: input.name.slice(0, 140) } } : {}) },
+      application_context: {
+        brand_name: "Reviewlabs",
+        shipping_preference: "NO_SHIPPING",
+        user_action: "SUBSCRIBE_NOW",
+        return_url: input.returnUrl,
+        cancel_url: input.cancelUrl,
+      },
+    },
+  });
+  const approveUrl = subscription.links?.find((l) => l.rel === "approve")?.href;
+  if (!approveUrl) throw new PayPalError(`subscription ${subscription.id}: no approve link`, 502);
+  return { subscription, approveUrl };
+}
+
+export const getSubscription = (id: string) => api<PayPalSubscription>(`/v1/billing/subscriptions/${encodeURIComponent(id)}`);
+
+export async function cancelSubscription(id: string, reason: string): Promise<void> {
+  try {
+    await api(`/v1/billing/subscriptions/${encodeURIComponent(id)}/cancel`, { method: "POST", body: { reason: reason.slice(0, 128) } });
+  } catch (e) {
+    // Cancelled or expired already is fine.
+    if (e instanceof PayPalError && (e.status === 422 || e.issue === "SUBSCRIPTION_STATUS_INVALID")) return;
+    throw e;
+  }
+}
+
+export type SubscriptionTransaction = {
+  id: string;
+  status: string;
+  time: string;
+  amount_with_breakdown: { gross_amount: Amount };
+};
+
+// Payments on a subscription in a time window (catches renewals whose webhook was missed).
+export async function subscriptionTransactions(id: string, from: Date, to = new Date()): Promise<SubscriptionTransaction[]> {
+  const params = new URLSearchParams({ start_time: from.toISOString(), end_time: to.toISOString() });
+  const data = await api<{ transactions?: SubscriptionTransaction[] }>(`/v1/billing/subscriptions/${encodeURIComponent(id)}/transactions?${params}`);
+  return data.transactions ?? [];
 }
 
 // ---------------------------------------------------------------- Log in with PayPal

@@ -48,8 +48,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     email: parsed.data.email,
     password: parsed.data.password,
     email_confirm: true,
-    // handle_new_user creates the store in this currency.
-    user_metadata: { name: parsed.data.name, store_currency: env.defaultStoreCurrency() },
+    user_metadata: { name: parsed.data.name },
   });
   if (error || !created.user) {
     if (error?.code === "email_exists" || /already been registered|already exists/i.test(error?.message ?? "")) {
@@ -89,9 +88,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       if (error) console.error("[signup] attribution", error.message);
     });
   }
-  // Step 2: where sales are paid (skippable), then the dashboard. USD stores
-  // are paid into the creator's PayPal; INR stores by payout to their bank.
-  redirect(env.defaultStoreCurrency() === "USD" ? "/dashboard/setup/paypal?welcome=1" : "/dashboard/setup/payouts?welcome=1");
+  // Step 2: connect the PayPal account buyers pay (skippable), then the dashboard.
+  redirect("/dashboard/setup/paypal?welcome=1");
 }
 
 // ---------------------------------------------------------------- sign in

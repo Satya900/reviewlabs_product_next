@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { canUpgradeInOneClick, creatorFeatures, currentTier, isNewAccount, upgradeQuote, GATEWAY_FEE_LABEL, planName, platformFeePercent, priceLabel, proFeatures, trialDaysLeft, yearlySaving, type Tier } from "@/lib/plans";
 import { Notice, PageTitle, Panel, tableClass } from "@/components/ui";
 import { CheckList } from "@/components/marketing";
 import { BillingDetailsForm, CancelButton, PlanPicker, UpgradeButton, type PlanCard } from "./billing-client";
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 export const metadata = { title: "Plan and billing" };
 
@@ -18,15 +18,24 @@ const card = (tier: Tier): PlanCard => ({
   features: tier === "pro" ? proFeatures : creatorFeatures,
 });
 
-export default async function BillingPage() {
+const returnNotices: Record<string, { tone: "good" | "warn" | "bad"; text: string }> = {
+  subscribed: { tone: "good", text: "You're subscribed. Thanks! Your plan is on." },
+  processing: { tone: "warn", text: "PayPal is still confirming your subscription. This page updates within a few minutes." },
+  cancelled: { tone: "warn", text: "You left PayPal before subscribing. Nothing was charged." },
+  unknown: { tone: "bad", text: "We couldn't match that PayPal subscription to your account. Write to us if you were charged." },
+};
+
+export default async function BillingPage({ searchParams }: PageProps<"/dashboard/billing">) {
   const profile = await requireCreator();
+  const { paypal } = await searchParams;
+  const returned = typeof paypal === "string" ? returnNotices[paypal] : undefined;
   const tier = currentTier(profile);
   const daysLeft = trialDaysLeft(profile);
   const supabase = await createClient();
   const [{ data: payments }, { data: invoices }] = await Promise.all([
     supabase
       .from("subscription_payments")
-      .select("id, razorpay_payment_id, razorpay_subscription_id, amount_paise, status, created_at, period_end")
+      .select("id, payment_id, amount_paise, currency, status, created_at, period_end")
       .order("created_at", { ascending: false })
       .limit(24),
     supabase.from("invoices").select("id, invoice_number, subscription_payment_id").order("issued_at", { ascending: false }).limit(24),
@@ -41,19 +50,20 @@ export default async function BillingPage() {
 
   return (
     <>
-      <PageTitle sub={`Plan prices include GST. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; Razorpay's payment charge (${GATEWAY_FEE_LABEL}) is passed on at cost.`}>
+      <PageTitle sub={`Prices in US dollars, billed through PayPal. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
         Plan and billing
       </PageTitle>
+      {returned && <Notice tone={returned.tone}>{returned.text}</Notice>}
 
       {profile.is_admin && <Notice>Admin accounts have every feature without a subscription.</Notice>}
       {tier === "trial" && (
         <Notice tone="info">
-          <b>Free trial: {daysLeft} day{daysLeft === 1 ? "" : "s"} left</b> (until {trialEnd}). Your trial includes 1 product page and 1 lead magnet with checkout, delivery, your storefront and payouts. Choose Creator for unlimited pages, or Pro to add AutoDM, email broadcasts, coupons and more. Billing starts when the trial ends, and your store stays live.
+          <b>Free trial: {daysLeft} day{daysLeft === 1 ? "" : "s"} left</b> (until {trialEnd}). Your trial includes 1 product page and 1 lead magnet with checkout, delivery and your storefront. Choose Creator for unlimited pages, or Pro to add AutoDM, email broadcasts, coupons and more. Billing starts when the trial ends, and your store stays live.
         </Notice>
       )}
       {tier === "none" && isNewAccount(profile) ? (
         <Notice tone="info">
-          <b>Choose a plan to get started.</b> Your plan unlocks your dashboard: product pages, lead magnets, your storefront and payouts. 0% platform fee on every sale.
+          <b>Choose a plan to get started.</b> Your plan unlocks your dashboard: product pages, lead magnets and your storefront. 0% platform fee on every sale.
         </Notice>
       ) : tier === "none" && !profile.is_admin && (
         <Notice tone="bad">
@@ -61,7 +71,7 @@ export default async function BillingPage() {
         </Notice>
       )}
       {profile.plan_status === "past_due" && (
-        <Notice tone="warn">Your last renewal didn&apos;t go through. Razorpay will retry automatically; update your payment method in the Razorpay email if it keeps failing.</Notice>
+        <Notice tone="warn">Your last renewal didn&apos;t go through. Update your payment method in your PayPal account (Settings, Payments, Automatic payments), then write to us and we&apos;ll restart billing.</Notice>
       )}
       {profile.plan_status === "cancelling" && periodEnd && (
         <Notice tone="warn">Your plan is cancelled and ends on {periodEnd}. After that your store goes offline until you subscribe again.</Notice>
@@ -75,10 +85,10 @@ export default async function BillingPage() {
               <span className="inline-flex rounded-full bg-primary px-3 py-1 text-[12px] font-semibold">Upgrade to Pro</span>
               <p className="text-[22px] font-semibold">AutoDM, coupons, the add-on offer, advanced analytics and no badge.</p>
               <p className="max-w-xl text-[15px] text-on-dark-soft">
-                Pay <b className="text-white">{formatPaise(quote.paise)}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period. From {periodEnd} you pay {priceLabel("pro", profile.plan_interval === "year" ? "year" : "month")} a {profile.plan_interval === "year" ? "year" : "month"} instead of {priceLabel("creator", profile.plan_interval === "year" ? "year" : "month")}. Pro turns on straight away.
+                Pay <b className="text-white">{formatMoney(quote.paise, "USD")}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period. From {periodEnd} you pay {priceLabel("pro", profile.plan_interval === "year" ? "year" : "month")} a {profile.plan_interval === "year" ? "year" : "month"} instead of {priceLabel("creator", profile.plan_interval === "year" ? "year" : "month")}. Pro turns on straight away.
               </p>
             </div>
-            <UpgradeButton label={`Upgrade for ${formatPaise(quote.paise)}`} />
+            <UpgradeButton label={`Upgrade for ${formatMoney(quote.paise, "USD")}`} />
           </div>
         </section>
       )}
@@ -87,12 +97,8 @@ export default async function BillingPage() {
         <Panel title={`${planName(tier)} plan`}>
           <CheckList items={tier === "pro" ? proFeatures : creatorFeatures} />
           <p className="mt-5 text-[14px] text-body">
-            {profile.plan_interval === "lifetime"
-              ? "Lifetime plan. Paid once, no renewals."
-              : <>
-                  {profile.plan_interval === "year" ? "Yearly plan. " : "Monthly plan. "}
-                  {profile.plan_status === "cancelling" ? `Ends on ${periodEnd}.` : periodEnd ? `Next charge on ${periodEnd}.` : "Active."}
-                </>}
+            {profile.plan_interval === "year" ? "Yearly plan. " : "Monthly plan. "}
+            {profile.plan_status === "cancelling" ? `Ends on ${periodEnd}.` : periodEnd ? `Next charge on ${periodEnd}.` : "Active."}
           </p>
           {tier === "creator" && !canUpgrade && (
             <p className="mt-2 text-[14px] text-body">Want AutoDM, coupons, the add-on offer and advanced analytics? <a href={`mailto:satyabrata@veyrnlabs.com?subject=Switch%20to%20Pro`} className="link">Write to us</a> and we&apos;ll move you to Pro.</p>
@@ -110,7 +116,7 @@ export default async function BillingPage() {
         <Link href="/custom" className="inline-flex h-11 items-center rounded-full bg-surface-strong px-5 text-[15px] font-semibold">Talk to us</Link>
       </div>
 
-      {paid && !profile.is_admin && profile.plan_status !== "cancelling" && profile.razorpay_subscription_id && profile.plan_interval !== "lifetime" && (
+      {paid && !profile.is_admin && profile.plan_status !== "cancelling" && profile.subscription_id && (
         <Panel title="Cancel">
           <p className="mb-4 text-[14px] text-body">Cancelling stops future renewals. You keep {planName(tier)} until {periodEnd ?? "the end of this period"}; after that your store goes offline until you subscribe again.</p>
           <CancelButton planLabel={planName(tier)} />
@@ -118,9 +124,9 @@ export default async function BillingPage() {
       )}
 
       {!profile.is_admin && (
-        <Panel title="GST details for invoices">
-          <p className="mb-5 text-[14px] text-body">Every plan payment comes with a GST tax invoice by email. These details are printed on invoices issued from now on.</p>
-          <BillingDetailsForm initial={{ name: profile.billing_name ?? profile.name ?? "", gstin: profile.billing_gstin ?? "", stateCode: profile.billing_state_code ?? "", address: profile.billing_address ?? "" }} />
+        <Panel title="Details for invoices">
+          <p className="mb-5 text-[14px] text-body">Every plan payment comes with an invoice by email. These details are printed on invoices issued from now on.</p>
+          <BillingDetailsForm initial={{ name: profile.billing_name ?? profile.name ?? "", country: profile.billing_country ?? "", gstin: profile.billing_gstin ?? "", stateCode: profile.billing_state_code ?? "", address: profile.billing_address ?? "" }} />
         </Panel>
       )}
 
@@ -140,12 +146,12 @@ export default async function BillingPage() {
               {payments.map((p) => {
                 const inv = invoiceFor.get(p.id);
                 return (
-                  <tr key={p.razorpay_payment_id}>
+                  <tr key={p.payment_id}>
                     <td className={tableClass.td}>{dateFmt.format(new Date(p.created_at))}</td>
-                    <td className={`${tableClass.td} num`}>{formatPaise(p.amount_paise)}</td>
-                    <td className={tableClass.td}>{p.period_end ? dateFmt.format(new Date(p.period_end)) : p.razorpay_subscription_id.startsWith("lifetime:") ? "Lifetime" : "-"}</td>
+                    <td className={`${tableClass.td} num`}>{formatMoney(p.amount_paise, p.currency)}</td>
+                    <td className={tableClass.td}>{p.period_end ? dateFmt.format(new Date(p.period_end)) : "-"}</td>
                     <td className={tableClass.td}>{inv ? <Link href={`/invoices/${inv.id}`} className="link num">{inv.invoice_number}</Link> : <span className="text-muted">Being prepared</span>}</td>
-                    <td className={`${tableClass.td} num text-[12px] text-muted`}>{p.razorpay_payment_id}</td>
+                    <td className={`${tableClass.td} num text-[12px] text-muted`}>{p.payment_id}</td>
                   </tr>
                 );
               })}

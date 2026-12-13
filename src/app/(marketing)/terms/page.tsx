@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Clause, LegalPage } from "@/components/legal-page";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { site } from "@/lib/site";
 
 export const metadata = { title: "Terms of use" };
@@ -22,8 +22,8 @@ export default function Terms() {
       <Clause n={2} title="Buying a product">
         <p>
           Each product is created and owned by the creator named on its page. The creator is responsible for what the
-          product contains. We collect the payment through Razorpay, deliver the file to you, and handle support for
-          payment and delivery problems.
+          product contains and is the seller: you pay the creator directly through PayPal, with your PayPal account or a
+          card. We run the page, deliver the file to you, and help with payment and delivery problems.
         </p>
         <p>
           When you buy, you get a personal licence to download and use the files. You may not resell, share publicly or
@@ -36,30 +36,29 @@ export default function Terms() {
       </Clause>
       <Clause n={3} title="Creator accounts">
         <ul>
-          <li>Anyone can create an account after verifying their email. You must be at least 18 and able to enter a contract under Indian law.</li>
+          <li>Anyone can create an account after verifying their email. You must be at least 18 and able to enter a contract where you live.</li>
           <li>You must own, or have permission to sell, everything you upload.</li>
           <li>Product titles, descriptions and prices must be accurate. Do not promise results you cannot back up.</li>
           <li>Keep your login email secure. You are responsible for activity on your account.</li>
         </ul>
       </Clause>
-      <Clause n={4} title="Fees and payouts for creators">
+      <Clause n={4} title="Plans, fees and getting paid">
         <ul>
-          <li>Plans: Creator ({formatPaise(site.creatorMonthlyPaise)} per month or {formatPaise(site.creatorYearlyPaise)} per year), Pro, which adds Instagram AutoDM ({formatPaise(site.proMonthlyPaise)} per month or {formatPaise(site.proYearlyPaise)} per year), and custom plans agreed with us in writing. Plans are billed through Razorpay as a recurring payment you can cancel any time. All plan prices include GST.</li>
+          <li>Plans: Creator ({formatMoney(site.creatorMonthlyCents, "USD")} per month or {formatMoney(site.creatorYearlyCents, "USD")} per year), Pro, which adds Instagram AutoDM, email broadcasts and other growth tools ({formatMoney(site.proMonthlyCents, "USD")} per month or {formatMoney(site.proYearlyCents, "USD")} per year), and custom plans agreed with us in writing. Plans are billed in US dollars through PayPal as a recurring payment you can cancel any time. If you are in India, the price includes GST; elsewhere, any local tax you owe on it is yours to account for.</li>
           <li>There is no free plan. New accounts get a 7-day free trial with one product page and one lead magnet, without Pro features; no card is needed. If you subscribe during the trial, the first payment is taken when the trial ends; otherwise it is taken when you subscribe.</li>
           <li>Without an active plan, your store is offline: buyers cannot open your product pages, storefront or lead magnets, and no new orders can be placed. Your content is kept and comes back online when you subscribe. Buyers who already paid keep access to what they bought.</li>
-          <li>We charge no platform fee on sales, unless a custom plan sets one. Razorpay&apos;s charge for each payment (including GST on it) is passed on to you at cost and shown as its own line in your earnings.</li>
+          <li>Buyers pay you directly into the PayPal account you connect. We never hold your money and take no platform fee on sales. PayPal charges its own fees in your PayPal account, under your agreement with PayPal.</li>
+          <li>You are the seller to your buyers. You issue refunds from your PayPal account and handle PayPal disputes and chargebacks. When a refund or reversal is recorded, the buyer&apos;s download links stop working.</li>
           <li>Accounts that bought lifetime access before 4 November 2026 keep Creator features for as long as {site.name} operates and the account is in good standing, with no renewal charges.</li>
-          <li>Refunds and chargebacks are deducted from your balance. Razorpay&apos;s charge on a refunded payment is not returned, because Razorpay keeps it.</li>
           <li>You may add your own support email, refund policy and terms to your product pages. They apply between you and your buyers, alongside these terms.</li>
-          <li>To receive payouts, you add a bank account in your name or your business&apos;s name, with a cancelled cheque from that account. You can then request a payout of at least ₹500 and up to your available balance. A sale becomes available 24 hours after it is made. We review each request and may reject it, with a reason, for example if the cheque does not match the account details; the amount then stays in your balance. Approved payouts are sent to the bank account you submitted. You are responsible for the accuracy of your payout details and for any tax due on your income.</li>
-          <li>We may hold a payout while we look into a dispute, a chargeback or a suspected breach of these terms.</li>
+          <li>You are responsible for keeping a PayPal account in good standing and for any tax due on your sales and income.</li>
         </ul>
       </Clause>
       <Clause n={5} title="Storefronts and lead magnets">
         <ul>
           <li>Your storefront handle, photo, bio and social links are public. Do not use a handle or photo that impersonates another person or brand.</li>
           <li>Lead magnets let you collect names, email addresses, phone numbers and answers from visitors. Visitors agree to receive updates from you. Use their details only for that, keep them secure, and stop contacting anyone who asks you to.</li>
-          <li>You are responsible for following Indian law, including the Digital Personal Data Protection Act, 2023, when you use the leads you collect.</li>
+          <li>You are responsible for following the data protection law that applies to you and your visitors (for example India&apos;s Digital Personal Data Protection Act, 2023, or the EU&apos;s GDPR) when you use the leads you collect.</li>
           <li>Email broadcasts (Pro) go only to buyers who opted in at checkout and to lead magnet sign-ups. Send only messages about you and your products: no spam, no misleading subjects, nothing illegal. We may pause broadcasts for an account that gets many complaints or bounces.</li>
           <li>Free files offered through lead magnets follow the same content rules as paid products.</li>
         </ul>
@@ -67,8 +66,8 @@ export default function Terms() {
       <Clause n={6} title="Content you may not sell">
         <p>
           No pirated or copied material, adult content, content that promotes violence or hate, fake documents, malware,
-          get-rich-quick or gambling schemes, or anything illegal in India. We may remove a page or close an account that
-          breaks this rule, and refund affected buyers from the creator&apos;s balance.
+          get-rich-quick or gambling schemes, or anything illegal in India or where you sell. We may remove a page or close
+          an account that breaks this rule, and ask the creator to refund affected buyers.
         </p>
       </Clause>
       <Clause n={7} title="Our liability">
@@ -80,8 +79,8 @@ export default function Terms() {
       </Clause>
       <Clause n={8} title="Ending your account">
         <p>
-          Creators can close their account at any time by writing to us. We pay out any remaining positive balance after
-          the refund window for recent sales has passed. Buyers keep access to files they have already bought.
+          Creators can close their account at any time by writing to us. Sales were paid straight to their PayPal, so
+          there is nothing for us to pay out. Buyers keep access to files they have already bought.
         </p>
       </Clause>
       <Clause n={9} title="Changes and governing law">

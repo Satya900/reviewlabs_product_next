@@ -1,5 +1,5 @@
 import { Clause, LegalPage } from "@/components/legal-page";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { site } from "@/lib/site";
 
 export const metadata = { title: "Refund policy" };
@@ -9,7 +9,7 @@ export default function RefundPolicy() {
     <LegalPage
       title="Refund and cancellation policy"
 
-      intro="Products sold on this site are digital files delivered instantly, so we cannot take them back once they are downloaded. We still refund you when something has gone wrong on our side or the creator's."
+      intro="Products sold on this site are digital files delivered instantly, so they cannot be taken back once downloaded. You still get a refund when something has gone wrong on our side or the creator's. You pay the creator directly through PayPal, so refunds come from the creator's PayPal account."
     >
       <Clause n={1} title="When you get a refund">
         <ul>
@@ -29,13 +29,16 @@ export default function RefundPolicy() {
       <Clause n={3} title="How to ask">
         <p>
           Email <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> within {site.refundWindowDays} days of purchase.
-          Include your order ID from the receipt email and a short description of the problem. We reply within one working day.
+          Include your order ID from the receipt email and a short description of the problem. We reply within one working day
+          and pass approved refunds to the creator, who issues them. You can also reply to your receipt email to reach the
+          creator directly.
         </p>
       </Clause>
       <Clause n={4} title="How refunds are paid">
         <p>
-          Approved refunds go back to the original payment method through Razorpay. Banks usually take 5 to 7 working days
-          to show the money. A full refund ends your access to the files.
+          The creator refunds you through PayPal, to the PayPal account or card you paid with. PayPal and your card issuer
+          decide how long it takes to show. A full refund ends your access to the files. If a refund you are owed does not
+          arrive, you can also open a dispute with PayPal.
         </p>
       </Clause>
       <Clause n={5} title="Orders cannot be cancelled">
@@ -43,7 +46,7 @@ export default function RefundPolicy() {
       </Clause>
       <Clause n={6} title="Creator and Pro subscriptions">
         <p>
-          Plan payments (Creator {formatPaise(site.creatorMonthlyPaise)} monthly or {formatPaise(site.creatorYearlyPaise)} yearly; Pro {formatPaise(site.proMonthlyPaise)} monthly or {formatPaise(site.proYearlyPaise)} yearly) are not
+          Plan payments (Creator {formatMoney(site.creatorMonthlyCents, "USD")} monthly or {formatMoney(site.creatorYearlyCents, "USD")} yearly; Pro {formatMoney(site.proMonthlyCents, "USD")} monthly or {formatMoney(site.proYearlyCents, "USD")} yearly) are not
           refundable for a period that has started, except for a duplicate or mistaken charge. Creators can cancel any time and won&apos;t be charged for the next period.
           Individual product pages may carry the seller&apos;s own refund policy, which applies to purchases on that page.
           Free downloads from lead magnets involve no payment, so there is nothing to refund.

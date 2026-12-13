@@ -4,11 +4,14 @@ import { refundCaptureId, verifyWebhook, type PayPalCapture, type PayPalWebhookE
 import { recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
 import { decimalStringToMinor } from "@/lib/money";
 import { env } from "@/lib/env";
+import { fetchAndSync, recordPlanPayment } from "@/lib/billing";
+import { getSubscription } from "@/lib/paypal";
 
-// PayPal webhook. Captures and refunds of buyer payments; orders are also
-// settled by the capture call and the reconcile job, so a missed delivery
-// only delays things. Refunds are only seen here: creators issue them in their
-// own PayPal.
+// PayPal webhook.
+// - Buyer payments: captures and refunds. Orders are also settled by the
+//   capture call and the reconcile job, so a missed delivery only delays
+//   things. Refunds are only seen here: creators issue them in their own PayPal.
+// - Plans: subscription changes and their payments (PAYMENT.SALE.*).
 export async function POST(request: Request) {
   if (!env.paypalEnabled() || !process.env.PAYPAL_WEBHOOK_ID) return NextResponse.json({ error: "Not configured" }, { status: 503 });
   const rawBody = await request.text();
@@ -86,6 +89,28 @@ async function handleEvent(event: PayPalWebhookEvent) {
       if (!amount) return;
       const { error } = await admin.rpc("record_paypal_refund", { p_refund_id: `reversal:${resource.id}`, p_capture_id: captureId, p_amount_minor: amount, p_status: "COMPLETED" });
       if (error) throw new Error(error.message);
+      return;
+    }
+    case "BILLING.SUBSCRIPTION.ACTIVATED":
+    case "BILLING.SUBSCRIPTION.UPDATED":
+    case "BILLING.SUBSCRIPTION.RE-ACTIVATED":
+    case "BILLING.SUBSCRIPTION.SUSPENDED":
+    case "BILLING.SUBSCRIPTION.CANCELLED":
+    case "BILLING.SUBSCRIPTION.EXPIRED":
+    case "BILLING.SUBSCRIPTION.PAYMENT.FAILED": {
+      // Events arrive out of order; the subscription as it is now is what counts.
+      const id = (event.resource as { id?: string }).id;
+      if (id) await fetchAndSync(id);
+      return;
+    }
+    case "PAYMENT.SALE.COMPLETED": {
+      // A plan payment: the first charge, a renewal or an upgrade's prorated part.
+      const sale = event.resource as { id: string; state: string; billing_agreement_id?: string; amount: { total: string; currency: string }; create_time: string };
+      const amount = decimalStringToMinor(sale.amount.total);
+      if (!sale.billing_agreement_id || sale.state !== "completed" || !amount) return;
+      const sub = await getSubscription(sale.billing_agreement_id);
+      await recordPlanPayment(sub, { id: sale.id, amountMinor: amount, currency: sale.amount.currency, time: sale.create_time });
+      await fetchAndSync(sub.id);
       return;
     }
     default:

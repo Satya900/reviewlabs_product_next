@@ -1,70 +1,36 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { cancelSubscription, saveBillingDetails, startSubscription, startUpgrade } from "./actions";
 import { Button, Field, FormMessage, cx, inputClass, textareaClass } from "@/components/ui";
 import { GST_STATES } from "@/lib/gst";
-import { formatPaise } from "@/lib/money";
+import { COUNTRIES } from "@/lib/countries";
 import type { Interval, Tier } from "@/lib/plans";
 
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error: { description: string } }) => void) => void };
-
-function loadRazorpay(): Promise<boolean> {
-  const w = window as unknown as { Razorpay?: unknown };
-  if (w.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
-
-function SubscribeButton({ tier, interval, label, variant }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary" }) {
-  const router = useRouter();
+// Off to PayPal to approve the subscription; PayPal brings the creator back to
+// /api/billing/return, which turns the plan on.
+function usePayPalRedirect(start: () => Promise<{ error?: string; approveUrl?: string }>) {
   const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const name = tier === "pro" ? "Pro" : "Creator";
-
-  async function subscribe() {
+  async function go() {
     setBusy(true);
     setState(null);
-    const [ready, res] = await Promise.all([loadRazorpay(), startSubscription(tier, interval)]);
-    if (res.error || !res.subscriptionId) {
+    const res: { error?: string; approveUrl?: string } = await start().catch(() => ({ error: "Something went wrong. Please try again." }));
+    if (res.error || !res.approveUrl) {
       setState({ error: res.error ?? "Something went wrong" });
       setBusy(false);
       return;
     }
-    const RZP = (window as unknown as { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance }).Razorpay;
-    if (!ready || !RZP) {
-      setState({ error: "Could not load the payment window. Check your connection and try again." });
-      setBusy(false);
-      return;
-    }
-    const rzp = new RZP({
-      key: res.keyId,
-      subscription_id: res.subscriptionId,
-      name: `Reviewlabs ${name}`,
-      description: `${interval === "year" ? "Yearly" : "Monthly"} plan${res.startsAfterTrial ? ", billing starts when your trial ends" : ""}. Cancel any time.`,
-      prefill: { name: res.name, email: res.email },
-      theme: { color: "#0052ff" },
-      handler: async (response: Record<string, string>) => {
-        setState({ ok: `Done. Turning on ${name}…` });
-        await fetch("/api/billing/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(response) }).catch(() => null);
-        router.refresh();
-        setBusy(false);
-      },
-      modal: { ondismiss: () => setBusy(false) },
-    });
-    rzp.on("payment.failed", (r) => setState({ error: r.error?.description ?? "Payment failed. You can try again." }));
-    rzp.open();
+    window.location.assign(res.approveUrl);
   }
+  return { state, busy, go };
+}
 
+function SubscribeButton({ tier, interval, label, variant }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary" }) {
+  const { state, busy, go } = usePayPalRedirect(() => startSubscription(tier, interval));
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant={variant} onClick={subscribe} disabled={busy} className="w-full">{busy ? "Opening payment" : label}</Button>
+      <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? "Opening PayPal" : label}</Button>
       <FormMessage state={state} />
     </div>
   );
@@ -129,7 +95,7 @@ export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boo
                 <div>
                   <p className="flex items-baseline gap-2"><span className="display text-[44px]">{p.prices[interval]}</span><span className={pro ? "text-on-dark-soft" : "text-body"}>/ {interval === "year" ? "year" : "month"}</span></p>
                   <p className={cx("mt-1 text-[13px]", pro ? "text-on-dark-soft" : "text-muted")}>
-                    GST included. {interval === "year" ? `You save ${p.saving}. ` : ""}0% platform fee on sales.
+                    {interval === "year" ? `You save ${p.saving}. ` : ""}0% platform fee on sales.
                   </p>
                 </div>
                 <ul className="space-y-2.5">
@@ -147,41 +113,54 @@ export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boo
         })}
       </div>
       <p className="text-center text-[13px] text-muted">
-        Secure autopay via Razorpay (UPI or card). {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
+        Billed through PayPal (PayPal balance or card). {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
       </p>
     </div>
   );
 }
 
-export type BillingDetails = { name: string; gstin: string; stateCode: string; address: string };
+export type BillingDetails = { name: string; country: string; gstin: string; stateCode: string; address: string };
 
-// Details printed on GST invoices. A GSTIN sets the state automatically.
+// Details printed on invoices. Creators in India also give their state and,
+// optionally, a GSTIN (which sets the state).
 export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
   const [state, action, pending] = useActionState(saveBillingDetails, null);
   // Controlled, so what was typed survives a submit that comes back with an error.
   const [name, setName] = useState(initial.name);
+  const [country, setCountry] = useState(initial.country);
   const [gstin, setGstin] = useState(initial.gstin);
   const [stateCode, setStateCode] = useState(initial.stateCode);
   const [address, setAddress] = useState(initial.address);
+  const india = country === "IN";
   const gstState = /^[0-9]{2}/.test(gstin) ? gstin.slice(0, 2) : null;
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       <Field label="Name on invoice" hint="Your name or your business's legal name.">
         <input name="billing_name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} className={inputClass} />
       </Field>
-      <Field label="GSTIN (optional)" hint="Add it to get a B2B invoice and claim input tax credit.">
-        <input name="billing_gstin" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 15))} placeholder="22AAAAA0000A1Z5" className={cx(inputClass, "num")} />
+      <Field label="Country">
+        <select name="billing_country" value={country} onChange={(e) => setCountry(e.target.value)} required className={inputClass}>
+          <option value="">Choose your country</option>
+          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+        </select>
       </Field>
-      <Field label="State" hint={gstState ? "Set from your GSTIN." : undefined}>
-        {gstState ? (
-          <input readOnly value={GST_STATES.find((s) => s.code === gstState)?.name ?? "Check your GSTIN"} className={cx(inputClass, "bg-surface-soft")} />
-        ) : (
-          <select name="billing_state_code" value={stateCode} onChange={(e) => setStateCode(e.target.value)} required className={inputClass}>
-            <option value="">Choose your state</option>
-            {GST_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-          </select>
-        )}
-      </Field>
+      {india && (
+        <>
+          <Field label="GSTIN (optional)" hint="Add it to get a B2B invoice and claim input tax credit.">
+            <input name="billing_gstin" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 15))} placeholder="22AAAAA0000A1Z5" className={cx(inputClass, "num")} />
+          </Field>
+          <Field label="State" hint={gstState ? "Set from your GSTIN." : undefined}>
+            {gstState ? (
+              <input readOnly value={GST_STATES.find((s) => s.code === gstState)?.name ?? "Check your GSTIN"} className={cx(inputClass, "bg-surface-soft")} />
+            ) : (
+              <select name="billing_state_code" value={stateCode} onChange={(e) => setStateCode(e.target.value)} required className={inputClass}>
+                <option value="">Choose your state</option>
+                {GST_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+              </select>
+            )}
+          </Field>
+        </>
+      )}
       <Field label="Address (optional)">
         <textarea name="billing_address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} maxLength={500} className={textareaClass} />
       </Field>
@@ -196,48 +175,10 @@ export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
 // Creator → Pro in one click: pay the prorated difference now, Pro renews on
 // the same date Creator would have.
 export function UpgradeButton({ label }: { label: string }) {
-  const router = useRouter();
-  const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function upgrade() {
-    setBusy(true);
-    setState(null);
-    const [ready, res] = await Promise.all([loadRazorpay(), startUpgrade()]);
-    if (res.error || !res.subscriptionId) {
-      setState({ error: res.error ?? "Something went wrong" });
-      setBusy(false);
-      return;
-    }
-    const RZP = (window as unknown as { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance }).Razorpay;
-    if (!ready || !RZP) {
-      setState({ error: "Could not load the payment window. Check your connection and try again." });
-      setBusy(false);
-      return;
-    }
-    const starts = res.startsOn ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(res.startsOn)) : "";
-    const rzp = new RZP({
-      key: res.keyId,
-      subscription_id: res.subscriptionId,
-      name: "Upgrade to Reviewlabs Pro",
-      description: `${formatPaise(res.amountPaise ?? 0)} now, then the Pro price from ${starts}. Cancel any time.`,
-      prefill: { name: res.name, email: res.email },
-      theme: { color: "#0052ff" },
-      handler: async (response: Record<string, string>) => {
-        setState({ ok: "Done. Turning on Pro…" });
-        await fetch("/api/billing/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(response) }).catch(() => null);
-        router.refresh();
-        setBusy(false);
-      },
-      modal: { ondismiss: () => setBusy(false) },
-    });
-    rzp.on("payment.failed", (r) => setState({ error: r.error?.description ?? "Payment failed. You can try again." }));
-    rzp.open();
-  }
-
+  const { state, busy, go } = usePayPalRedirect(startUpgrade);
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant="hero" onClick={upgrade} disabled={busy}>{busy ? "Opening payment" : label}</Button>
+      <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? "Opening PayPal" : label}</Button>
       <FormMessage state={state} />
     </div>
   );
