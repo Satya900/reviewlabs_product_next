@@ -3,9 +3,9 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { escapeHtml, sendEmail } from "@/lib/email";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 
-// GST invoices for plan payments are issued by the database the moment a
+// Tax invoices for plan payments are issued by the database the moment a
 // payment is recorded (public.issue_plan_invoice). This emails them, once each.
 
 export type Invoice = {
@@ -40,11 +40,11 @@ export type Invoice = {
 
 const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-async function sendOne(inv: Pick<Invoice, "id" | "invoice_number" | "buyer_email" | "buyer_name" | "description" | "total_paise">) {
+async function sendOne(inv: Pick<Invoice, "id" | "invoice_number" | "buyer_email" | "buyer_name" | "description" | "total_paise" | "currency">) {
   const link = `${env.appUrl()}/invoices/${inv.id}`;
   const lines = [
     `Hi ${inv.buyer_name.split(" ")[0]},`,
-    `Thanks for your payment of ${formatPaise(inv.total_paise)} for ${inv.description}. Your GST tax invoice ${inv.invoice_number} is ready.`,
+    `Thanks for your payment of ${formatMoney(inv.total_paise, inv.currency)} for ${inv.description}. Your invoice ${inv.invoice_number} is ready.`,
     "You can also find all your invoices under Plan and billing in your dashboard.",
   ];
   const html = `<div style="background:#f7f7f7;padding:32px 12px;"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #dee1e6;border-radius:24px;padding:32px;font-family:${font};color:#0a0b0d;">
@@ -62,7 +62,7 @@ export async function sendInvoiceEmails(): Promise<number> {
   const db = createAdminClient();
   const { data } = await db
     .from("invoices")
-    .select("id, invoice_number, buyer_email, buyer_name, description, total_paise")
+    .select("id, invoice_number, buyer_email, buyer_name, description, total_paise, currency")
     .is("emailed_at", null)
     .gt("issued_at", new Date(Date.now() - 30 * 86_400_000).toISOString())
     .order("issued_at")

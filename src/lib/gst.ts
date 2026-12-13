@@ -102,8 +102,13 @@ function words(n: number): string {
   return parts.join(" ");
 }
 
-// "Rupees Seven Hundred Ninety Nine Only", with paise when there are any.
-export function amountInWords(paise: number): string {
-  const r = Math.floor(paise / 100), p = paise % 100;
-  return `Rupees ${words(r)}${p ? ` and ${words(p)} Paise` : ""} Only`;
+// "Rupees Seven Hundred Ninety Nine Only" or "US Dollars Nine Only", with the
+// paise or cents when there are any.
+export function amountInWords(minor: number, currency = "INR"): string {
+  const whole = Math.floor(minor / 100), part = minor % 100;
+  const [unit, sub] = currency === "USD" ? ["US Dollars", "Cents"] : ["Rupees", "Paise"];
+  return `${unit} ${words(whole)}${part ? ` and ${words(part)} ${sub}` : ""} Only`;
 }
+
+// Place of supply 96 is "other country": an export, zero-rated under our LUT.
+export const isExportInvoice = (placeOfSupply: string) => placeOfSupply === "96";
