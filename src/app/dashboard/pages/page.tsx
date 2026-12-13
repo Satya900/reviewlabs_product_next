@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { Badge, EmptyState, PageTitle, Panel } from "@/components/ui";
 import type { PaymentPage } from "@/lib/types";
 import { NewPageForm } from "./new-page-form";
@@ -31,7 +31,7 @@ export default async function PagesList() {
               <span className="block truncate text-[17px] font-semibold">{p.title}</span>
               <span className="block break-all text-[14px] text-muted">/p/{p.slug}</span>
             </span>
-            <span className="flex items-center gap-4"><Badge status={p.status} /><span className="num text-[16px]">{formatPaise(p.amount_paise)}</span></span>
+            <span className="flex items-center gap-4"><Badge status={p.status} /><span className="num text-[16px]">{formatMoney(p.amount_paise, p.currency)}</span></span>
           </Link>
         ))}
         {!pages?.length && <EmptyState>No pages yet. Make your first one above.</EmptyState>}

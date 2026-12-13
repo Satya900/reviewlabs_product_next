@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeCode } from "@/lib/coupons";
-import { rupeesToPaise } from "@/lib/money";
+import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { hasProPlan } from "@/lib/plans";
 
 export type CouponState = { error?: string; ok?: string } | null;
@@ -32,7 +32,7 @@ export async function createCoupon(_prev: CouponState, formData: FormData): Prom
     if (!Number.isInteger(value) || value < 1 || value > 90) return { error: "Percent off must be a whole number from 1 to 90" };
   } else {
     const paise = rupeesToPaise(input.value);
-    if (!paise || paise < 100) return { error: "Amount off must be at least ₹1" };
+    if (!paise || paise < 100) return { error: `Amount off must be at least ${formatMoney(100, profile.store_currency)}` };
     value = paise;
   }
 

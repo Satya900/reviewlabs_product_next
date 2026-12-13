@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { hasProPlan } from "@/lib/plans";
-import { rupeesToPaise } from "@/lib/money";
+import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { isAllowedImageSrc } from "@/lib/rich-text";
 import type { ActionState } from "../../actions";
 
@@ -33,7 +33,7 @@ export async function saveOffer(_prev: ActionState, formData: FormData): Promise
   const input = parsed.data;
 
   const price = rupeesToPaise(input.price);
-  if (price === null || price < 100) return { error: "The add-on price must be at least ₹1" };
+  if (price === null || price < 100) return { error: `The add-on price must be at least ${formatMoney(100, profile.store_currency)}` };
   let compareAt: number | null = null;
   if (input.compare_at) {
     compareAt = rupeesToPaise(input.compare_at);

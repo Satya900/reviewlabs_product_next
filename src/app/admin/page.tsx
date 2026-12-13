@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatPaise } from "@/lib/money";
+import { formatMoney, formatPaise } from "@/lib/money";
 import { PageTitle, Stat, buttonClass, cx, tableClass } from "@/components/ui";
 import { currentTier } from "@/lib/plans";
 import { attributionLabel, type Attribution } from "@/lib/ad-click";
@@ -8,7 +8,7 @@ import { attributionLabel, type Attribution } from "@/lib/ad-click";
 export default async function AdminCreators() {
   const db = createAdminClient();
   const [{ data: profiles }, { data: balances }] = await Promise.all([
-    db.from("profiles").select("id, email, name, is_admin, plan, plan_status, plan_current_period_end, payout_upi, payout_account_number, payout_bank_submitted_at, payout_bank_name, email_verified_at, signup_attribution, created_at").order("created_at"),
+    db.from("profiles").select("id, email, name, is_admin, plan, plan_status, plan_current_period_end, payout_upi, payout_account_number, payout_bank_submitted_at, payout_bank_name, store_currency, paypal_email, email_verified_at, signup_attribution, created_at").order("created_at"),
     db.from("creator_balances").select("*"),
   ]);
   const { data: subPayments } = await db.from("subscription_payments").select("creator_id, amount_paise").in("status", ["captured", "authorized"]);
@@ -94,13 +94,15 @@ export default async function AdminCreators() {
                     {!p.is_admin && <p className="text-[12px] text-muted">From: {attributionLabel(p.signup_attribution as Attribution | null)}</p>}
                   </td>
                   <td className={tableClass.td}>
-                    {p.payout_bank_submitted_at && p.payout_account_number
+                    {p.store_currency === "USD"
+                      ? p.paypal_email ? <>PayPal · {p.paypal_email}</> : <span className="font-medium text-accent-yellow">No PayPal yet</span>
+                      : p.payout_bank_submitted_at && p.payout_account_number
                       ? <>{p.payout_bank_name?.split(",")[0] ?? "Bank"} · A/c ending {p.payout_account_number.slice(-4)}</>
                       : <span className="font-medium text-accent-yellow">No bank yet</span>}
                   </td>
                   <td className={tableClass.td}>{p.is_admin ? "Admin" : { pro: `Pro (${p.plan_status})`, creator: `Creator (${p.plan_status})`, trial: "Trial", none: "No plan (offline)" }[currentTier(p)]}</td>
-                  <td className={tableClass.td}>{formatPaise(Number(b?.gross_sales_paise ?? 0))}</td>
-                  <td className={cx(tableClass.td, "num text-right", balance < 0 ? "text-down" : balance > 0 ? "text-up" : "")}>{formatPaise(balance)}</td>
+                  <td className={tableClass.td}>{formatMoney(Number(b?.gross_sales_paise ?? 0), p.store_currency)}</td>
+                  <td className={cx(tableClass.td, "num text-right", balance < 0 ? "text-down" : balance > 0 ? "text-up" : "")}>{formatMoney(balance, p.store_currency)}</td>
                 </tr>
               );
             })}

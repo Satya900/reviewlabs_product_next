@@ -228,9 +228,12 @@ export async function refundOrder(_prev: ActionState, formData: FormData): Promi
 
   const { data: order } = await db
     .from("orders")
-    .select("id, amount_paise, status, razorpay_payment_id, refunds(amount_paise, status)")
+    .select("id, amount_paise, status, provider, razorpay_payment_id, refunds(amount_paise, status)")
     .eq("id", parsed.data.order_id)
     .single();
+  // PayPal payments went to the creator's own PayPal; only they can refund it
+  // (the webhook then records it here).
+  if (order?.provider === "paypal") return { error: "This was paid to the creator's PayPal. The creator refunds it from their PayPal account." };
   if (!order?.razorpay_payment_id || !["paid", "partially_refunded"].includes(order.status)) {
     return { error: "Only paid orders can be refunded" };
   }

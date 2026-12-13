@@ -38,6 +38,10 @@ export type Profile = {
   payout_bank_name: string | null;
   payout_cheque_path: string | null;
   payout_bank_submitted_at: string | null;
+  store_currency: "INR" | "USD";
+  paypal_merchant_id: string | null;
+  paypal_email: string | null;
+  paypal_connected_at: string | null;
 };
 
 // Session JWT is verified (locally with asymmetric signing keys, otherwise by

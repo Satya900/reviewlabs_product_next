@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { razorpay, type RazorpayPayment } from "@/lib/razorpay";
-import { recordCapturedPayment, runPostPaymentTasks } from "@/lib/fulfilment";
+import { recordCapturedPayment, recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
+import { captureOrder, completedCapture, getOrder } from "@/lib/paypal";
 import { isAuthorizedCron } from "@/lib/cron";
 import { fetchSubscription, grantLifetime, syncSubscription } from "@/lib/billing";
 import { syncOpenPayouts } from "@/lib/payouts";
@@ -50,6 +51,39 @@ async function reconcile() {
     } catch (e) {
       summary.errors++;
       console.error(`[reconcile] order ${order.id}:`, e);
+    }
+  }
+
+  // 1b. The same for PayPal. An APPROVED order is one the buyer paid for but
+  //     whose capture call never arrived (closed tab): capture it now. PayPal
+  //     keeps approved orders capturable for 3 hours, so look back 3 hours.
+  if (env.paypalEnabled()) {
+    const { data: paypalPending } = await admin
+      .from("orders")
+      .select("id, paypal_order_id")
+      .in("status", ["created", "attempted", "failed"])
+      .not("paypal_order_id", "is", null)
+      .lt("created_at", new Date(now - 10 * 60_000).toISOString())
+      .gt("created_at", new Date(now - 3 * 3600_000).toISOString())
+      .order("created_at", { ascending: true })
+      .limit(50);
+    for (const order of paypalPending ?? []) {
+      summary.checked++;
+      try {
+        let ppOrder = await getOrder(order.paypal_order_id!);
+        if (ppOrder.status === "APPROVED") ppOrder = await captureOrder(ppOrder.id);
+        const capture = completedCapture(ppOrder);
+        if (capture) {
+          const result = await recordPayPalCapture(ppOrder.id, capture);
+          if (result?.newly_paid) {
+            summary.recovered++;
+            await runPostPaymentTasks(result.order_id);
+          }
+        }
+      } catch (e) {
+        summary.errors++;
+        console.error(`[reconcile] paypal order ${order.id}:`, (e as Error).message);
+      }
     }
   }
 

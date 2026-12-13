@@ -7,7 +7,7 @@ import { Button, Field, FormMessage, Panel, inputClass, textareaClass, cx } from
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { ProductView } from "@/components/product-view";
 import { CheckoutForm } from "@/app/p/[slug]/checkout-form";
-import { rupeesToPaise } from "@/lib/money";
+import { currencySymbol, rupeesToPaise } from "@/lib/money";
 import { sanitizeDescription } from "@/lib/rich-text";
 import type { Faq, Offer, PageField, PaymentPage, Testimonial } from "@/lib/types";
 import { PreviewFrame } from "./preview-frame";
@@ -100,12 +100,12 @@ export function PageDetailsForm({ creatorId, appUrl, page, files, fields, testim
       <ProductView
         preview
         buttonLabel={draft.button_label || "Buy now"}
-        data={{ title: draft.title, amountPaise, compareAtPaise: comparePaise && comparePaise > amountPaise ? comparePaise : null, coverImageUrl: draft.cover_image_url || null, descriptionHtml: previewHtml, descriptionText: "", files, testimonials, faqs,
+        data={{ title: draft.title, amountPaise, currency: page.currency, compareAtPaise: comparePaise && comparePaise > amountPaise ? comparePaise : null, coverImageUrl: draft.cover_image_url || null, descriptionHtml: previewHtml, descriptionText: "", files, testimonials, faqs,
           policies: { sellerName: "You", supportEmail: page.support_email, refundPolicy: page.refund_policy ?? "", terms: page.terms ?? "" } }}
         checkout={
           <CheckoutForm
             preview
-            page={{ id: page.id, slug: draft.slug, title: draft.title, amountPaise, currency: "INR", buttonLabel: draft.button_label || "Buy now" }}
+            page={{ id: page.id, slug: draft.slug, title: draft.title, amountPaise, currency: page.currency, buttonLabel: draft.button_label || "Buy now" }}
             fields={fields.map((f) => ({ id: f.id, label: f.label, type: f.field_type, required: f.required, options: f.options }))}
             offer={offer ? { id: offer.id, headline: offer.headline, title: offer.title, description: offer.description, imageUrl: offer.image_url, pricePaise: offer.price_paise, compareAtPaise: offer.compare_at_paise } : null}
           />
@@ -129,11 +129,11 @@ export function PageDetailsForm({ creatorId, appUrl, page, files, fields, testim
               <input name="title" value={draft.title} onChange={(e) => set("title", e.target.value)} required className={inputClass} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Price (₹)">
+              <Field label={`Price (${currencySymbol(page.currency)})`}>
                 <input name="price" value={draft.price} onChange={(e) => set("price", e.target.value)} inputMode="decimal" required className={inputClass} />
               </Field>
-              <Field label="Original price (₹)" hint="Optional. Shown crossed out.">
-                <input name="compare_price" value={draft.compare_price} onChange={(e) => set("compare_price", e.target.value)} inputMode="decimal" placeholder="e.g. 1499" className={inputClass} />
+              <Field label={`Original price (${currencySymbol(page.currency)})`} hint="Optional. Shown crossed out.">
+                <input name="compare_price" value={draft.compare_price} onChange={(e) => set("compare_price", e.target.value)} inputMode="decimal" placeholder={page.currency === "USD" ? "e.g. 49" : "e.g. 1499"} className={inputClass} />
               </Field>
               <Field label="Status">
                 <select name="status" value={draft.status} onChange={(e) => set("status", e.target.value as Draft["status"])} className={inputClass}>

@@ -19,7 +19,7 @@ export const getStorefront = cache(async (handle: string): Promise<(StorefrontDa
   const [{ data: pages }, { data: magnets }, tier] = await Promise.all([
     admin
       .from("payment_pages")
-      .select("id, slug, title, amount_paise, cover_image_url")
+      .select("id, slug, title, amount_paise, currency, cover_image_url")
       .eq("creator_id", profile.id)
       .eq("status", "live")
       .eq("storefront_visible", true)
@@ -47,7 +47,7 @@ export const getStorefront = cache(async (handle: string): Promise<(StorefrontDa
     showBranding: tier !== "pro",
     storeLive: tier !== "none",
     products: [
-      ...(pages ?? []).map((p) => ({ id: p.id, href: `/p/${p.slug}`, title: p.title, amountPaise: p.amount_paise, isFree: false, cover: p.cover_image_url })),
+      ...(pages ?? []).map((p) => ({ id: p.id, href: `/p/${p.slug}`, title: p.title, amountPaise: p.amount_paise, currency: p.currency, isFree: false, cover: p.cover_image_url })),
       ...(magnets ?? []).map((m) => ({ id: m.id, href: `/l/${m.slug}`, title: m.title, amountPaise: 0, isFree: true, cover: m.cover_image_url })),
     ],
   };

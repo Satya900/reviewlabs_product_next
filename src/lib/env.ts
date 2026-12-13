@@ -22,6 +22,14 @@ export const env = {
   razorpayxKeyId: () => required("RAZORPAYX_KEY_ID"),
   razorpayxKeySecret: () => required("RAZORPAYX_KEY_SECRET"),
   razorpayxWebhookSecret: () => required("RAZORPAYX_WEBHOOK_SECRET"),
+  // PayPal for USD stores. "sandbox" until PAYPAL_ENV=live.
+  paypalEnv: (): "sandbox" | "live" => (process.env.PAYPAL_ENV === "live" ? "live" : "sandbox"),
+  paypalClientId: () => required("NEXT_PUBLIC_PAYPAL_CLIENT_ID"),
+  paypalClientSecret: () => required("PAYPAL_CLIENT_SECRET"),
+  paypalWebhookId: () => required("PAYPAL_WEBHOOK_ID"),
+  paypalEnabled: () => Boolean(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),
+  // The currency new stores start in. INR (Razorpay) until it's set to USD.
+  defaultStoreCurrency: (): "INR" | "USD" => (process.env.DEFAULT_STORE_CURRENCY === "USD" ? "USD" : "INR"),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),

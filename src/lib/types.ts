@@ -17,7 +17,7 @@ export type PaymentPage = {
   cover_image_url: string | null;
   amount_paise: number;
   compare_at_paise: number | null;
-  currency: "INR";
+  currency: "INR" | "USD";
   button_label: string;
   thank_you_message: string;
   status: PageStatus;
@@ -70,6 +70,8 @@ export type Order = {
   status: OrderStatus;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  provider: "razorpay" | "paypal";
+  paypal_capture_id: string | null;
   tracking: Tracking;
   receipt_sent_at: string | null;
   paid_at: string | null;
@@ -81,7 +83,7 @@ export type LedgerEntry = {
   creator_id: string;
   order_id: string | null;
   payout_id: string | null;
-  entry_type: "sale" | "gateway_fee" | "platform_fee" | "refund" | "subscription_fee" | "payout" | "payout_reversal" | "adjustment";
+  entry_type: "sale" | "gateway_fee" | "platform_fee" | "refund" | "subscription_fee" | "payout" | "payout_reversal" | "adjustment" | "direct_settlement";
   amount_paise: number;
   description: string | null;
   created_at: string;

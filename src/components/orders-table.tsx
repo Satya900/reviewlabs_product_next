@@ -1,5 +1,5 @@
 import { Badge, EmptyState, tableClass } from "@/components/ui";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import type { Order } from "@/lib/types";
 import type { ReactNode } from "react";
 
@@ -41,15 +41,15 @@ export function OrdersTable({ orders, actions }: { orders: Order[]; actions?: (o
               </td>
               <td className={tableClass.td}>
                 {o.page_title}
-                {o.offer_title && <p className="text-[12px] text-primary">+ {o.offer_title} (<span className="num">{formatPaise(o.offer_price_paise)}</span>)</p>}
+                {o.offer_title && <p className="text-[12px] text-primary">+ {o.offer_title} (<span className="num">{formatMoney(o.offer_price_paise, o.currency)}</span>)</p>}
               </td>
               <td className={`${tableClass.td} whitespace-nowrap`}>
-                <span className="num">{formatPaise(o.amount_paise)}</span>
-                {o.coupon_code && <p className="text-[12px] text-muted">{o.coupon_code}, <span className="num">−{formatPaise(o.discount_paise)}</span></p>}
+                <span className="num">{formatMoney(o.amount_paise, o.currency)}</span>
+                {o.coupon_code && <p className="text-[12px] text-muted">{o.coupon_code}, <span className="num">−{formatMoney(o.discount_paise, o.currency)}</span></p>}
               </td>
               <td className={tableClass.td}>
                 <Badge status={o.status} />
-                {o.razorpay_payment_id && <p className="num mt-1.5 text-[11px] text-muted">{o.razorpay_payment_id}</p>}
+                {(o.razorpay_payment_id ?? o.paypal_capture_id) && <p className="num mt-1.5 text-[11px] text-muted">{o.razorpay_payment_id ?? `PayPal ${o.paypal_capture_id}`}</p>}
               </td>
               {actions && <td className={tableClass.td}>{actions(o)}</td>}
             </tr>

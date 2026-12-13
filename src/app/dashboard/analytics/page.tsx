@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { PageTitle, Stat, buttonClass, tableClass } from "@/components/ui";
 import { DayBars } from "@/components/day-bars";
 import { hasProPlan } from "@/lib/plans";
@@ -21,6 +21,7 @@ const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(1)}%` 
 
 export default async function AnalyticsPage({ searchParams }: PageProps<"/dashboard/analytics">) {
   const profile = await requirePlan();
+  const money = (minor: number) => formatMoney(minor, profile.store_currency);
   // Creator: totals and daily charts for 7 or 30 days. Pro adds 90 days,
   // per-page conversion, the checkout funnel and traffic sources.
   const pro = hasProPlan(profile);
@@ -100,12 +101,12 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
         <Stat label="Page views" value={totals.views.toLocaleString("en-IN")} />
         <Stat label="Checkouts started" value={totals.checkouts.toLocaleString("en-IN")} sub={pro ? `${pct(totals.checkouts, totals.views)} of views` : undefined} />
         <Stat label="Sales" value={totals.sales.toLocaleString("en-IN")} sub={pro ? `${pct(totals.sales, totals.views)} of views` : undefined} />
-        <Stat label="Revenue" value={formatPaise(totals.revenue)} />
+        <Stat label="Revenue" value={money(totals.revenue)} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <DayBars title="Page views per day" points={dayKeys.map((d) => ({ day: d, value: viewsByDay.get(d) ?? 0 }))} format={(n) => n.toLocaleString("en-IN")} />
-        <DayBars title="Sales per day" points={dayKeys.map((d) => ({ day: d, value: salesByDay.get(d) ?? 0 }))} format={formatPaise} />
+        <DayBars title="Sales per day" points={dayKeys.map((d) => ({ day: d, value: salesByDay.get(d) ?? 0 }))} format={money} />
       </div>
 
       {pro ? (
@@ -144,7 +145,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                       <td className={tableClass.td}>{SOURCE_LABELS[key]}</td>
                       <td className={`${tableClass.td} text-right`}>{r.views.toLocaleString("en-IN")}</td>
                       <td className={`${tableClass.td} text-right`}>{r.sales.toLocaleString("en-IN")}</td>
-                      <td className={`${tableClass.td} text-right font-bold`}>{formatPaise(r.revenue)}</td>
+                      <td className={`${tableClass.td} text-right font-bold`}>{money(r.revenue)}</td>
                     </tr>
                   ))}
                   {!sourceRows.length && <tr><td colSpan={4} className={`${tableClass.td} text-center`}>No visits with a known source yet. Sources are counted from today.</td></tr>}
@@ -177,7 +178,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
                   <td className={`${tableClass.td} text-right`}>{r.sales.toLocaleString("en-IN")}</td>
                   <td className={`${tableClass.td} text-right`}>{pct(r.sales, r.views)}</td>
                   <td className={`${tableClass.td} text-right`}>{r.withOffer ? pct(r.withOffer, r.sales) : "-"}</td>
-                  <td className={`${tableClass.td} text-right font-bold`}>{formatPaise(r.revenue)}</td>
+                  <td className={`${tableClass.td} text-right font-bold`}>{money(r.revenue)}</td>
                 </tr>
               ))}
               {!rows.length && (

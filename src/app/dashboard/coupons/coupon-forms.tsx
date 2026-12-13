@@ -3,8 +3,9 @@
 import { useActionState, useState, useTransition } from "react";
 import { createCoupon, deleteCoupon, setCouponActive } from "./actions";
 import { Button, Field, FormMessage, inputClass } from "@/components/ui";
+import { currencySymbol } from "@/lib/money";
 
-export function CouponForm({ pages }: { pages: { id: string; title: string }[] }) {
+export function CouponForm({ pages, currency }: { pages: { id: string; title: string }[]; currency: string }) {
   const [state, action, pending] = useActionState(createCoupon, null);
   const [type, setType] = useState<"percent" | "flat">("percent");
   return (
@@ -16,11 +17,11 @@ export function CouponForm({ pages }: { pages: { id: string; title: string }[] }
         <Field label="Type">
           <select name="discount_type" value={type} onChange={(e) => setType(e.target.value as "percent" | "flat")} className={inputClass}>
             <option value="percent">Percent off</option>
-            <option value="flat">Amount off (₹)</option>
+            <option value="flat">Amount off ({currencySymbol(currency)})</option>
           </select>
         </Field>
-        <Field label={type === "percent" ? "Percent off" : "Amount off (₹)"}>
-          <input name="value" required inputMode="decimal" placeholder={type === "percent" ? "20" : "100"} className={inputClass} />
+        <Field label={type === "percent" ? "Percent off" : `Amount off (${currencySymbol(currency)})`}>
+          <input name="value" required inputMode="decimal" placeholder={type === "percent" ? "20" : currency === "USD" ? "5" : "100"} className={inputClass} />
         </Field>
         <Field label="Applies to">
           <select name="page_id" className={inputClass} defaultValue="">

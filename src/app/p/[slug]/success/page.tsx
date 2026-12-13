@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPublicPage } from "@/lib/public-page";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { OrderStatusView } from "./order-status";
 import { orderFiles } from "@/lib/order-files";
 
@@ -26,7 +26,7 @@ export default async function SuccessPage({ params, searchParams }: PageProps<"/
         orderId={order.id}
         initialStatus={order.status}
         title={order.offer_title ? `${order.page_title} + ${order.offer_title}` : order.page_title}
-        amountLabel={formatPaise(order.amount_paise)}
+        amountLabel={formatMoney(order.amount_paise, order.currency)}
         thankYouMessage={data.page.thank_you_message}
         files={(await orderFiles({ page_id: order.page_id, offer_id: order.offer_id })).map(({ id, file_name, size_bytes }) => ({ id, file_name, size_bytes }))}
         retryHref={`/p/${slug}`}

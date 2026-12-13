@@ -7,10 +7,10 @@ import { Button, Field, FormMessage, Panel, inputClass, textareaClass, cx } from
 import { CopyButton } from "@/components/copy-button";
 import { createClient } from "@/lib/supabase/client";
 import { avatarBlob } from "@/lib/avatar-blob";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { SOCIALS } from "@/lib/storefront";
 
-type PageRow = { id: string; slug: string; title: string; amountPaise: number; cover: string | null; live: boolean; visible: boolean };
+type PageRow = { id: string; slug: string; title: string; amountPaise: number; currency: string; cover: string | null; live: boolean; visible: boolean };
 type MagnetRow = { id: string; slug: string; title: string; cover: string | null };
 type Initial = { handle: string; name: string; bio: string; avatarUrl: string; socials: Record<string, string>; featuredId: string };
 
@@ -62,7 +62,7 @@ export function StorefrontEditor({ appUrl, creatorId, showBranding, initial, pag
     featuredId: draft.featuredId || null,
     showBranding,
     products: [
-      ...live.filter((p) => p.visible).map(({ id, slug, title, amountPaise, cover }) => ({ id, href: `/p/${slug}`, title, amountPaise, isFree: false, cover })),
+      ...live.filter((p) => p.visible).map(({ id, slug, title, amountPaise, currency, cover }) => ({ id, href: `/p/${slug}`, title, amountPaise, currency, isFree: false, cover })),
       ...magnets.map(({ id, slug, title, cover }) => ({ id, href: `/l/${slug}`, title, amountPaise: 0, isFree: true, cover })),
     ],
   };
@@ -161,7 +161,7 @@ export function StorefrontEditor({ appUrl, creatorId, showBranding, initial, pag
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium">{p.title}</p>
                   <p className="text-[13px] text-muted">
-                    {formatPaise(p.amountPaise)} · {p.live ? "Live" : "Draft (not shown)"}
+                    {formatMoney(p.amountPaise, p.currency)} · {p.live ? "Live" : "Draft (not shown)"}
                   </p>
                 </div>
                 <label className="flex items-center gap-2 text-[13px]">

@@ -1,6 +1,6 @@
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatPaise } from "@/lib/money";
+import { formatMoney, formatPaise } from "@/lib/money";
 import { PageTitle, Stat } from "@/components/ui";
 import { GATEWAY_FEE_LABEL, platformFeePercent } from "@/lib/plans";
 import { LedgerTable } from "@/components/ledger-table";
@@ -25,6 +25,28 @@ export default async function EarningsPage() {
   const onHold = Math.max(total - available, 0);
   const pending = ((requests ?? []) as PayoutRequest[]).find((r) => r.status === "pending") ?? null;
   const bankReady = Boolean(profile.payout_bank_submitted_at && profile.payout_account_number);
+
+  // USD stores: buyers pay the creator's PayPal directly, so there's nothing
+  // to withdraw. Show what was sold and the PayPal fees instead.
+  if (profile.store_currency === "USD") {
+    const list = (entries ?? []) as LedgerEntry[];
+    const sum = (type: LedgerEntry["entry_type"]) => list.filter((e) => e.entry_type === type).reduce((s, e) => s + e.amount_paise, 0);
+    const money = (minor: number) => formatMoney(minor, "USD");
+    return (
+      <>
+        <PageTitle sub="Buyers pay straight into your PayPal account, so there are no payouts to request. Refunds are made from your PayPal.">
+          Earnings
+        </PageTitle>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} />
+          <Stat label="PayPal fees" value={money(-sum("gateway_fee"))} sub="Recent transactions" />
+          <Stat label="Refunded" value={money(-sum("refund"))} sub="Recent transactions" />
+        </div>
+        <h2 className="text-[20px] font-semibold">All transactions</h2>
+        <LedgerTable entries={list} currency="USD" />
+      </>
+    );
+  }
 
   return (
     <>
