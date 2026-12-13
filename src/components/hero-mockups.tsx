@@ -28,11 +28,11 @@ export function HeroMockups() {
             <p className="mt-1 text-[13px] text-on-dark-soft">Instant download · Lifetime access</p>
           </div>
           <div className="flex items-center justify-between">
-            <span className="num text-[22px]">₹499</span>
+            <span className="num text-[22px]">$29</span>
             <span className="rounded-full bg-primary px-4 py-2 text-[13px] font-semibold">Buy now</span>
           </div>
           <div className="flex gap-2 text-[11px] text-on-dark-soft">
-            {["UPI", "Cards", "Netbanking"].map((m) => (
+            {["PayPal", "Cards"].map((m) => (
               <span key={m} className="rounded-full border border-dark-line px-2 py-0.5">{m}</span>
             ))}
           </div>
@@ -45,7 +45,7 @@ export function HeroMockups() {
           <span className="flex size-9 items-center justify-center rounded-full bg-up/15 text-[14px] font-semibold text-up">A</span>
           <div className="min-w-0">
             <p className="text-[12px] text-on-dark-soft">New sale · just now</p>
-            <p className="num text-[18px] text-up">+₹499.00</p>
+            <p className="num text-[18px] text-up">+$29.00</p>
           </div>
         </div>
       </Card>
@@ -56,7 +56,7 @@ export function HeroMockups() {
           <p className="text-[12px] text-on-dark-soft">This week</p>
           <p className="num text-[12px] text-up">+18%</p>
         </div>
-        <p className="num mt-1 text-[24px]">₹12,475</p>
+        <p className="num mt-1 text-[24px]">$1,247</p>
         <div className="mt-4 flex h-14 items-end gap-1.5">
           {bars.map((h, i) => (
             <span key={i} className={cx("flex-1 rounded-t", i === bars.length - 1 ? "bg-primary" : "bg-white/15")} style={{ height: `${h}%` }} />

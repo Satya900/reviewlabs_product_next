@@ -33,7 +33,7 @@ export default function Features() {
         dark
         kicker="Features"
         title="Everything you need to sell a file and grow an audience."
-        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, tracking and payouts, all in one place and set up in an afternoon."
+        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, tracking and PayPal checkout, all in one place and set up in an afternoon."
       />
 
       <Group
@@ -58,7 +58,7 @@ export default function Features() {
                 <div key={f} className="flex h-11 items-center rounded-xl border border-hairline px-4 text-[14px] text-muted">{f}</div>
               ))}
             </div>
-            <div className="mt-4 flex h-11 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-white">Buy now · ₹349</div>
+            <div className="mt-4 flex h-11 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-white">Buy now · $19</div>
           </MockFrame>
         }
       />
@@ -69,7 +69,7 @@ export default function Features() {
         icon="bolt"
         kicker="Deliver"
         title="Files arrive while you sleep."
-        sub="The moment Razorpay confirms a payment, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
+        sub="The moment PayPal confirms a payment, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
         items={[
           "Lifetime access. Links never expire",
           "Lost the email? Buyers request their links again by email",
@@ -83,7 +83,7 @@ export default function Features() {
               <span className="flex size-10 items-center justify-center rounded-full bg-[#e6f7ef]"><Icon name="check" className="size-5 text-up" /></span>
               <div>
                 <p className="text-[16px] font-semibold">Payment received</p>
-                <p className="text-[13px] text-muted">Monsoon pack · ₹349.00</p>
+                <p className="text-[13px] text-muted">Monsoon pack · $19.00</p>
               </div>
             </div>
             <div className="mt-6 space-y-2">
@@ -116,7 +116,7 @@ export default function Features() {
             <p className="mt-3 text-center text-[17px] font-semibold">Rohan Fitness</p>
             <p className="text-center text-[13px] text-muted">@rohanfit · Home workouts that fit a busy day</p>
             <div className="mt-4 space-y-2">
-              {[["12-week home workout plan", "₹499"], ["Meal prep guide", "₹199"], ["Free 7-day starter plan", "Free"]].map(([t, p]) => (
+              {[["12-week home workout plan", "$29"], ["Meal prep guide", "$12"], ["Free 7-day starter plan", "Free"]].map(([t, p]) => (
                 <div key={t} className="flex items-center gap-3 rounded-2xl border border-hairline p-3">
                   <span className="size-10 shrink-0 rounded-xl bg-[linear-gradient(135deg,#0052ff,#7aa5ff)]" />
                   <span className="flex-1 text-[14px] font-medium">{t}</span>
@@ -197,20 +197,20 @@ export default function Features() {
         flip
         icon="ledger"
         kicker="Get paid"
-        title="Earnings you can actually check."
-        sub="Every sale, fee, refund and payout is a separate line, and your balance is their total. When we pay you, the UTR number is right there."
+        title="Paid straight to your PayPal."
+        sub="Buyers pay your PayPal account directly, so we never hold your money and there are no payouts to wait for. Every sale, PayPal fee and refund is still a line you can check."
         items={[
-          "Request a payout any time from ₹500, sent to your bank account",
-          "0% platform fee; Razorpay's charge passed on at cost, line by line",
+          "Buyers pay with PayPal or a card; the money goes to your PayPal",
+          "0% platform fee; PayPal's fee shown on each sale",
           "Download orders as CSV for your accountant",
-          "Refunds handled for you and recorded in the ledger",
+          "Refunds you make in PayPal are recorded and end the buyer's access",
         ]}
         mock={
           <MockFrame>
-            <p className="text-[14px] text-body">Balance owed to you</p>
-            <p className="num mt-1 text-[32px]">₹8,940.50</p>
+            <p className="text-[14px] text-body">Paid to your PayPal this month</p>
+            <p className="num mt-1 text-[32px]">$412.00</p>
             <ul className="mt-5 divide-y divide-hairline-soft">
-              {[["Sale", "+₹349.00", true], ["Razorpay charge (at cost)", "−₹8.24", false], ["Refund", "−₹349.00", false], ["Payout · UTR 6610…", "−₹5,000.00", false]].map(([k, v, up]) => (
+              {[["Sale", "+$19.00", true], ["Sale", "+$29.00", true], ["Refund (from your PayPal)", "−$19.00", false]].map(([k, v, up]) => (
                 <li key={String(k) + String(v)} className="flex justify-between py-3 text-[14px]">
                   <span>{k}</span>
                   <span className={cx("num", up ? "text-up" : "text-ink")}>{v}</span>
@@ -239,7 +239,7 @@ export default function Features() {
             <p className="text-[13px] font-semibold uppercase tracking-wider text-primary">Found on Superprofile</p>
             <p className="mt-2 text-[18px] font-semibold">Lightroom presets: Monsoon pack</p>
             <dl className="mt-4 divide-y divide-hairline-soft text-[14px]">
-              {[["Price", "₹349 (was ₹999)"], ["Description", "640 words, 6 images"], ["Testimonials", "4"], ["FAQs", "5"], ["Refund policy and terms", "Both"]].map(([k, v]) => (
+              {[["Price", "Set in US dollars"], ["Description", "640 words, 6 images"], ["Testimonials", "4"], ["FAQs", "5"], ["Refund policy and terms", "Both"]].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2.5">
                   <dt className="text-muted">{k}</dt>
                   <dd className="text-ink">{v}</dd>
@@ -258,11 +258,11 @@ export default function Features() {
         <SectionHead center kicker="Under the hood" title="The boring parts, done carefully." sub="You won't see these, but they are why buyers get their files and your numbers add up." />
         <div className="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ["lock", "Payments verified by signature", "Every Razorpay payment is checked on our server before an order counts."],
-            ["spark", "Missed updates recovered", "A background check asks Razorpay about unfinished orders, so a closed tab never loses a sale."],
+            ["lock", "Payments confirmed with PayPal", "Every payment is captured and checked with PayPal on our server before an order counts."],
+            ["spark", "Missed updates recovered", "A background check asks PayPal about unfinished orders, so a closed tab never loses a sale."],
             ["ledger", "A ledger nobody can edit", "Corrections are new lines, never rewrites, so your history stays honest."],
             ["mail", "Emails sent once", "Retries never send the same buyer two emails."],
-            ["bank", "Payouts with UTR", "Request a payout from ₹500 once a sale is 24 hours old. Each payout is logged with the reference your bank shows."],
+            ["bank", "No money held", "Buyers pay your PayPal directly. There is no balance with us to wait for or withdraw."],
             ["upi", "Verified accounts", "Every creator verifies their email before they can sell, and limits are enforced in the database."],
           ].map(([icon, title, body]) => (
             <div key={title} className="rounded-3xl border border-hairline bg-canvas p-6">

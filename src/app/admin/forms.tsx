@@ -20,7 +20,7 @@ export function PlanForm({ creatorId, onPaidPlan, hasSubscription }: { creatorId
               <option value="pro">Pro (with AutoDM)</option>
             </select>
           </Field>
-          <Field label="For (days)" hint="No Razorpay charge.">
+          <Field label="For (days)" hint="No PayPal charge.">
             <input name="days" defaultValue="30" inputMode="numeric" className={inputClass} />
           </Field>
         </div>
@@ -31,7 +31,7 @@ export function PlanForm({ creatorId, onPaidPlan, hasSubscription }: { creatorId
       </form>
       {onPaidPlan && (
         <div className="space-y-2 border-t border-hairline pt-4">
-          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in Razorpay too, or it keeps charging.</p>}
+          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in PayPal too, or it keeps charging.</p>}
           <Button
             type="button"
             variant="danger"

@@ -11,7 +11,7 @@ const sellables = [
   "Canva templates",
   "Lightroom presets",
   "Study notes",
-  "Question banks",
+  "Courses and workbooks",
   "Planners and worksheets",
   "Resume templates",
   "Recipe books",
@@ -30,11 +30,12 @@ export default function Home() {
         <div aria-hidden className="pointer-events-none absolute -right-24 bottom-0 size-[420px] rounded-full bg-primary/20 blur-[140px]" />
         <div className="relative mx-auto grid max-w-[1200px] items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
           <div className="space-y-7">
-            <Kicker dark>For creators in India</Kicker>
+            <Kicker dark>For creators everywhere</Kicker>
             <h1 className="display text-[44px] sm:text-[64px] lg:text-[80px]">Sell your ebook from a single link.</h1>
             <p className="max-w-xl text-[18px] text-on-dark-soft sm:text-[20px]">
-              Make a payment page in about five minutes. Buyers pay with UPI or card and the file lands in their inbox.
-              Add a link-in-bio storefront, free lead magnets and Instagram AutoDM to grow. 0% platform fee on every sale.
+              Make a payment page in about five minutes. Buyers pay with PayPal or a card, the money goes straight to your
+              PayPal, and the file lands in their inbox. Add a link-in-bio storefront, free lead magnets and Instagram
+              AutoDM to grow. 0% platform fee on every sale.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className={buttonClass.hero}>Start 7-day free trial</Link>
@@ -44,7 +45,7 @@ export default function Home() {
               {[
                 ["0%", "platform fee per sale"],
                 ["Seconds", "from payment to file"],
-                [priceLabel("creator", "month"), "a month, GST included"],
+                [priceLabel("creator", "month"), "a month to start"],
               ].map(([value, label]) => (
                 <div key={label}>
                   <dt className="num text-[22px] text-white sm:text-[26px]">{value}</dt>
@@ -89,7 +90,7 @@ export default function Home() {
             items={[
               { title: "Make a page", body: "Add a title, a price, a cover and your file. Ask buyers extra questions if you need them." },
               { title: "Share the link", body: "Drop it in your bio, a reel caption, a YouTube description or a WhatsApp group." },
-              { title: "Get paid", body: "Razorpay takes the payment, we send the file, and the sale shows up in your earnings." },
+              { title: "Get paid", body: "The buyer pays your PayPal directly, we send the file, and the sale shows up in your dashboard." },
             ]}
           />
         </div>
@@ -122,9 +123,9 @@ export default function Home() {
               <div className="mt-3 space-y-2">
                 <div className="overflow-hidden rounded-2xl bg-canvas shadow-soft">
                   <div className="h-16 bg-[linear-gradient(135deg,#0052ff,#7aa5ff)]" />
-                  <div className="flex items-center justify-between p-2.5 text-[11px]"><span className="font-semibold">Canva carousel pack</span><span className="num">₹399</span></div>
+                  <div className="flex items-center justify-between p-2.5 text-[11px]"><span className="font-semibold">Canva carousel pack</span><span className="num">$19</span></div>
                 </div>
-                {[["Notion planner", "₹249"], ["Free brand checklist", "Free"]].map(([t, p]) => (
+                {[["Notion planner", "$12"], ["Free brand checklist", "Free"]].map(([t, p]) => (
                   <div key={t} className="flex items-center justify-between rounded-xl bg-canvas p-2.5 text-[11px] shadow-soft">
                     <span className="font-medium">{t}</span>
                     <span className={p === "Free" ? "rounded-full bg-[#e6f7ef] px-2 py-0.5 font-semibold text-up" : "num"}>{p}</span>
@@ -164,49 +165,16 @@ export default function Home() {
         </div>
       </Section>
 
-      {/* Import */}
-      <Section tone="soft">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
-          <div className="space-y-6">
-            <span className="inline-flex rounded-full bg-primary-soft px-3 py-1 text-[13px] font-semibold text-primary">New</span>
-            <SectionHead
-              kicker="Already selling on Superprofile?"
-              title="Bring your page over in about a minute."
-              sub="Save your product page from your browser and upload the file. You get a draft with your text, prices, images, testimonials, FAQs, add-on offer and policies already in. Add your file and publish."
-            />
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/import" className={buttonClass.primary}>See how importing works</Link>
-              <p className="text-[14px] text-muted">Imports from other platforms are in development.</p>
-            </div>
-          </div>
-          <ol className="space-y-3">
-            {[
-              ["Save", "Open your page on superprofile.bio and press Ctrl+S"],
-              ["Upload", "Drop the .html file into Reviewlabs and check what we found"],
-              ["Publish", "Upload your file, check the price, set it Live"],
-            ].map(([t, b], i) => (
-              <li key={t} className="flex items-center gap-4 rounded-3xl border border-hairline bg-canvas p-5">
-                <span className="num flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-white">{i + 1}</span>
-                <div>
-                  <p className="text-[17px] font-semibold">{t}</p>
-                  <p className="text-[15px] text-body">{b}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </Section>
-
       {/* Old way vs this */}
       <Section tone="dark">
-        <SectionHead dark center kicker="Why switch" title="Stop matching UPI screenshots at midnight." />
+        <SectionHead dark center kicker="Why switch" title="Stop selling files by DM." />
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
           <div className="rounded-3xl border border-dark-line p-8">
             <p className="text-[14px] font-semibold uppercase tracking-wider text-on-dark-soft">Selling over DMs</p>
             <ul className="mt-6 space-y-4 text-[16px] text-on-dark-soft">
               {[
-                "Buyer pays on UPI and sends a screenshot",
-                "You open your bank app to check the amount landed",
+                "Buyer asks for your PayPal and you send it in a DM",
+                "You check PayPal to see if the money landed",
                 "You email the PDF by hand, whenever you see the message",
                 "Someone says they paid and you have no way to check",
                 "No idea which post or ad brought the sale",
@@ -224,9 +192,9 @@ export default function Home() {
               <CheckList
                 dark
                 items={[
-                  "Razorpay confirms every payment, no screenshots",
+                  "PayPal confirms every payment to us, so there's nothing to check",
                   "The file goes out on its own, at 3 am too",
-                  "Every sale, fee and refund is a line in your ledger",
+                  "Every sale, PayPal fee and refund is a line in your records",
                   "Built-in analytics show views and sales, and on Pro where every buyer came from",
                   "Free lead magnets grow a list you can sell to later",
                 ]}
@@ -240,33 +208,31 @@ export default function Home() {
       <Section>
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div className="space-y-6">
-            <SectionHead kicker="Your money" title="Know where every rupee went." sub="Your balance is not a mystery number. It is the sum of a ledger you can read line by line." />
+            <SectionHead kicker="Your money" title="Paid straight to your PayPal." sub="We never hold your money. Each buyer pays your PayPal account directly, so there are no payouts to wait for and no balance to chase." />
             <CheckList
               items={[
-                "Sales, fees, refunds and payouts, each with a date",
-                "Request a payout any time from ₹500, sent to your bank with the UTR number",
+                "Money goes to your PayPal as soon as the buyer pays",
+                "Every sale, PayPal fee and refund in one list, each with a date",
                 "Download every order as a CSV for your accountant",
               ]}
             />
           </div>
           <div className="min-w-0 rounded-3xl border border-hairline bg-canvas p-6 shadow-soft sm:p-8">
             <div className="flex items-baseline justify-between">
-              <p className="text-[14px] text-body">Balance</p>
-              <Kicker>Ledger</Kicker>
+              <p className="text-[14px] text-body">Sales this week</p>
+              <Kicker>Example</Kicker>
             </div>
-            <p className="num mt-2 text-[36px] tracking-tight">₹1,410.06</p>
+            <p className="num mt-2 text-[36px] tracking-tight">$86.00</p>
             <ul className="mt-6 divide-y divide-hairline-soft">
               {[
-                { label: "Sale: Notion budget template", meta: "Today, 9:42 pm", amount: "+₹299.00", up: true },
-                { label: "Razorpay charge (at cost)", meta: "Today, 9:42 pm", amount: "−₹7.06", up: false },
-                { label: "Sale: 30-day content calendar (coupon DIWALI20)", meta: "Today, 6:10 pm", amount: "+₹399.20", up: true },
-                { label: "Razorpay charge (at cost)", meta: "Today, 6:10 pm", amount: "−₹9.42", up: false },
-                { label: "Payout to UPI · UTR 4521…", meta: "Yesterday", amount: "−₹2,000.00", up: false },
+                { label: "Sale: Notion budget template", meta: "Today, 9:42 pm", amount: "+$29.00", up: true },
+                { label: "Sale: 30-day content calendar (coupon LAUNCH20)", meta: "Today, 6:10 pm", amount: "+$15.20", up: true },
+                { label: "Sale: Lightroom preset pack", meta: "Yesterday", amount: "+$41.80", up: true },
               ].map((row) => (
                 <li key={row.label + row.meta + row.amount} className="flex items-center justify-between gap-4 py-3.5">
                   <div className="min-w-0">
                     <p className="truncate text-[15px] font-medium">{row.label}</p>
-                    <p className="text-[13px] text-muted">{row.meta}</p>
+                    <p className="text-[13px] text-muted">{row.meta} · paid to your PayPal</p>
                   </div>
                   <span className={cx("num shrink-0 text-[15px]", row.up ? "text-up" : "text-ink")}>{row.amount}</span>
                 </li>
@@ -286,21 +252,21 @@ export default function Home() {
               <span className="display text-[64px]">{priceLabel("creator", "month")}</span>
               <span className="text-on-dark-soft">/ month</span>
             </p>
-            <p className="mt-2 text-[15px] text-on-dark-soft">Creator is {priceLabel("creator", "month")}/month for everything you need to sell. Pro, at {priceLabel("pro", "month")}/month, adds the tools that grow sales: Instagram AutoDM, coupons, an add-on offer and advanced analytics. Yearly plans get 2 months free. All prices include GST, and we never take a cut of your sales.</p>
+            <p className="mt-2 text-[15px] text-on-dark-soft">Creator is {priceLabel("creator", "month")}/month for everything you need to sell. Pro, at {priceLabel("pro", "month")}/month, adds the tools that grow sales: Instagram AutoDM, coupons, an add-on offer and advanced analytics. Yearly plans get 2 months free, and we never take a cut of your sales.</p>
             <div className="mt-8">
-              <CheckList dark items={[`Creator ${priceLabel("creator", "month")}/month, Pro ${priceLabel("pro", "month")}/month, GST included`, "Creator: unlimited products, storefront, checkout, delivery, payouts", "Pro: plus AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no branding"]} />
+              <CheckList dark items={[`Creator ${priceLabel("creator", "month")}/month, Pro ${priceLabel("pro", "month")}/month`, "Creator: unlimited products, storefront, PayPal checkout, instant delivery", "Pro: plus AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no branding"]} />
             </div>
             <Link href="/signup" className={cx(buttonClass.primary, "mt-8 w-full")}>Start 7-day free trial</Link>
           </div>
           <div className="rounded-3xl border border-hairline bg-canvas p-8">
-            <p className="text-[16px] font-semibold">A ₹499 sale, worked out</p>
+            <p className="text-[16px] font-semibold">A $29 sale, worked out</p>
             <dl className="mt-6 space-y-4 text-[15px]">
-              <div className="flex justify-between"><dt className="text-body">Buyer pays</dt><dd className="num">₹499.00</dd></div>
-              <div className="flex justify-between"><dt className="text-body">Reviewlabs platform fee</dt><dd className="num text-up">₹0.00</dd></div>
-              <div className="flex justify-between"><dt className="text-body">Razorpay charge (about 2.36%, at cost)</dt><dd className="num">−₹11.78</dd></div>
-              <div className="flex justify-between border-t border-hairline pt-4 font-semibold"><dt>You keep</dt><dd className="num text-up">₹487.22</dd></div>
+              <div className="flex justify-between"><dt className="text-body">Buyer pays</dt><dd className="num">$29.00</dd></div>
+              <div className="flex justify-between"><dt className="text-body">Reviewlabs platform fee</dt><dd className="num text-up">$0.00</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-body">PayPal&apos;s fee</dt><dd className="text-right">PayPal&apos;s standard rate</dd></div>
+              <div className="flex justify-between border-t border-hairline pt-4 font-semibold"><dt>Lands in your PayPal</dt><dd className="num text-up">$29.00 minus PayPal&apos;s fee</dd></div>
             </dl>
-            <p className="mt-6 text-[13px] text-muted">We take nothing from your sales. Razorpay&apos;s payment charge is passed on at exactly what it costs.</p>
+            <p className="mt-6 text-[13px] text-muted">We take nothing from your sales. PayPal charges its fee in your PayPal account; the rate depends on your country and the buyer&apos;s.</p>
             <Link href="/pricing" className={cx(buttonClass.secondary, "mt-8 w-full")}>See full pricing</Link>
           </div>
         </div>
@@ -312,15 +278,15 @@ export default function Home() {
           <SectionHead kicker="Questions" title="Things creators ask us first." />
           <Faq
             items={[
-              { q: `What is ${site.name}?`, a: `A tool for selling digital files in India. You get a payment page per product, Razorpay checkout, automatic delivery by email, a link-in-bio storefront, free lead magnets to collect emails, and a dashboard for orders, earnings and analytics.` },
+              { q: `What is ${site.name}?`, a: `A tool for selling digital files. You get a payment page per product, PayPal checkout paid straight to your PayPal, automatic delivery by email, a link-in-bio storefront, free lead magnets to collect emails, and a dashboard for orders, sales and analytics.` },
               { q: "Who is it for?", a: "Creators, coaches, designers, teachers and anyone with something useful to sell as a file. You don't need a website or any technical setup." },
-              { q: "How fast does the buyer get the file?", a: "Usually within seconds. As soon as Razorpay confirms the payment, the download button appears on the thank-you page and the receipt email goes out." },
-              { q: "What does it cost?", a: `Creator is ${priceLabel("creator", "month")} a month (${priceLabel("creator", "year")} a year) and Pro, which adds Instagram AutoDM, is ${priceLabel("pro", "month")} a month (${priceLabel("pro", "year")} a year), GST included. There's 0% platform fee on sales; Razorpay's payment charge (about 2.36%) is passed on at cost.` },
-              { q: "How do I get paid?", a: "Add your bank account once, with a cancelled cheque. Then request a payout from Earnings whenever you have ₹500 or more available (sales become available 24 hours after they happen). We review it and send it to your bank, and each payout shows in your ledger with its UTR number, so you can match it with your bank statement." },
+              { q: "How fast does the buyer get the file?", a: "Usually within seconds. As soon as PayPal confirms the payment, the download button appears on the thank-you page and the receipt email goes out." },
+              { q: "What does it cost?", a: `Creator is ${priceLabel("creator", "month")} a month (${priceLabel("creator", "year")} a year) and Pro, which adds Instagram AutoDM, is ${priceLabel("pro", "month")} a month (${priceLabel("pro", "year")} a year), in US dollars. There's 0% platform fee on sales; PayPal charges its own fee on each payment, in your PayPal account.` },
+              { q: "How do I get paid?", a: "Connect your PayPal account once. Every buyer then pays your PayPal directly, so the money goes to your PayPal as soon as they pay. There are no payouts to request and nothing held by us. From PayPal you can withdraw to your bank as usual." },
+              { q: "Do buyers need a PayPal account?", a: "No. In most countries they can pay with a debit or credit card through PayPal's checkout, or with their PayPal account if they have one." },
               { q: "What if a buyer loses the download link?", a: "Access never expires. They enter their email on the download page and we send their links again." },
               { q: "Can I collect emails without selling anything?", a: "Yes. Create a lead magnet: a free file people get for their name and email. You can turn on email verification codes, add your own questions, and export the leads as CSV. Both plans include unlimited lead magnets." },
-              { q: "I already sell on Superprofile. Can I move my products?", a: "Yes. Save your product page from your browser and upload it in Payment pages → Import from Superprofile. In about a minute you get a draft with your text, prices, images, testimonials, FAQs and policies. Imports from other platforms are in development, and until then we'll move your products for you, free." },
-              { q: "Do I need a website or a company?", a: "No. Create an account, verify your email, add your bank account for payouts, and publish your page." },
+              { q: "Do I need a website or a company?", a: "No. Create an account, verify your email, connect a PayPal account, and publish your page. A PayPal Business account is free to open." },
             ]}
           />
         </div>

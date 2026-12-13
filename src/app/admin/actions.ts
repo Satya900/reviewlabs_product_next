@@ -15,7 +15,7 @@ export type ActionState = { error?: string; ok?: string } | null;
 
 const grantSchema = z.object({ creator_id: z.uuid(), days: z.coerce.number().int().min(1).max(3650), tier: z.enum(["creator", "pro"]).default("creator") });
 
-// Gives a creator Creator or Pro without a Razorpay subscription (comps,
+// Gives a creator Creator or Pro without a PayPal subscription (comps,
 // partners, or moving someone between plans by hand).
 export async function grantCreatorPlan(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();

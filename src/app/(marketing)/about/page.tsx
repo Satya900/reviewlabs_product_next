@@ -13,14 +13,14 @@ export default function About() {
           <SectionHead kicker="Why we built it" title="The screenshot problem." />
           <div className="prose-body space-y-4 text-[18px] text-body">
             <p>
-              A lot of creators in India still sell ebooks the slow way. Someone pays on UPI, sends a screenshot, and the
+              A lot of creators still sell ebooks the slow way. Someone asks for a PayPal link in the DMs, pays, and the
               creator emails the PDF by hand, sometimes hours later. It works until you have more than a handful of buyers.
             </p>
             <p>
-              {site.name} replaces that with one page per product. Razorpay takes the payment, the file goes out on its own,
-              and the sale lands in a ledger you can check. A link-in-bio storefront and free lead magnets help you find
-              buyers in the first place. We keep the product focused on purpose: pages, delivery, audience, tracking and
-              payouts, done carefully.
+              {site.name} replaces that with one page per product. The buyer pays your PayPal, the file goes out on its own,
+              and the sale lands in a record you can check. A link-in-bio storefront and free lead magnets help you find
+              buyers in the first place. We keep the product focused on purpose: pages, delivery, audience and tracking,
+              done carefully.
             </p>
             <p>
               {site.name} is built by {site.legalName}, founded by {site.founder}. Anyone can start
@@ -34,8 +34,8 @@ export default function About() {
         <SectionHead center kicker="What we care about" title="Three promises." />
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           <FeatureCard icon="bolt" title="Buyers get what they paid for">Within seconds, every time, with access that does not run out.</FeatureCard>
-          <FeatureCard icon="ledger" title="Creators see every rupee">No black-box balance. Every sale, fee, refund and payout is a line you can read.</FeatureCard>
-          <FeatureCard icon="lock" title="We stay out of your sales">One flat fee per sale, no selling buyer data, no holding your earnings longer than needed.</FeatureCard>
+          <FeatureCard icon="ledger" title="Creators see every sale">Every sale, PayPal fee and refund is a line you can read.</FeatureCard>
+          <FeatureCard icon="lock" title="We stay out of your sales">0% platform fee, no selling buyer data, and your money goes straight to your PayPal.</FeatureCard>
         </div>
       </Section>
 
