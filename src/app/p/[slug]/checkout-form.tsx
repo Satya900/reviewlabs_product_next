@@ -22,15 +22,6 @@ type Props = {
   paypalMerchantId?: string | null;
 };
 
-type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error: { description: string } }) => void) => void };
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
-  }
-}
-
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalActions = { reject: () => Promise<void>; resolve: () => Promise<void>; restart: () => Promise<void> };
 type PayPalNamespace = {
@@ -65,17 +56,6 @@ function loadPayPal(merchantId: string, currency: string): Promise<PayPalNamespa
   });
 }
 
-function loadRazorpay(): Promise<boolean> {
-  if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
-
 export function CheckoutForm({ page, fields, preview, offer, sellerName, couponsEnabled = true, paypalMerchantId }: Props) {
   const router = useRouter();
   const [buyer, setBuyer] = useState({ name: "", email: "", phone: "" });
@@ -93,10 +73,9 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
   const mainPrice = coupon?.finalPaise ?? page.amountPaise;
   const payable = mainPrice + (offer && offerSelected ? offer.pricePaise : 0);
   const money = (minor: number) => formatMoney(minor, page.currency);
-  const usd = page.currency === "USD";
 
-  // USD stores pay with PayPal's buttons (PayPal or card). They read the form
-  // through a ref, because PayPal calls them long after this render.
+  // Buyers pay with PayPal's buttons (PayPal account or card). They read the
+  // form through a ref, because PayPal calls them long after this render.
   const formRef = useRef<HTMLFormElement>(null);
   const paypalRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef<string | null>(null);
@@ -108,7 +87,7 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
   const [paypalState, setPaypalState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
-    if (!usd || preview || !paypalMerchantId || !paypalRef.current) return;
+    if (preview || !paypalMerchantId || !paypalRef.current) return;
     let buttons: PayPalButtons | null = null;
     let cancelled = false;
     loadPayPal(paypalMerchantId, page.currency).then(async (paypal) => {
@@ -164,7 +143,7 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
       buttons?.close().catch(() => {});
     };
     // The buttons are set up once; they read the latest form through refs.
-  }, [usd, preview, paypalMerchantId, page.currency, page.slug, router]);
+  }, [preview, paypalMerchantId, page.currency, page.slug, router]);
 
   async function applyCouponCode() {
     if (!couponInput.trim()) return;
@@ -181,55 +160,9 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
     setCheckingCoupon(false);
   }
 
-  async function onSubmit(event: React.FormEvent) {
+  // The PayPal buttons submit; Enter in a field must not reload the page.
+  function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (preview || usd) return;
-    setBusy(true);
-    setError(null);
-
-    const [sdkReady, res] = await Promise.all([
-      loadRazorpay(),
-      fetch("/api/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pageId: page.id, ...buyer, responses, couponCode: coupon?.code, offerId: offer && offerSelected ? offer.id : undefined, sourceUrl: window.location.href, source: firstSource(), marketingOptIn: optIn }),
-      }),
-    ]);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error ?? "Something went wrong. Please try again.");
-      setBusy(false);
-      return;
-    }
-    if (!sdkReady || !window.Razorpay) {
-      setError("Could not load the payment window. Check your connection and try again.");
-      setBusy(false);
-      return;
-    }
-
-    const successUrl = `/p/${page.slug}/success?order=${data.orderId}`;
-    const rzp = new window.Razorpay({
-      key: data.keyId,
-      amount: data.amount,
-      currency: data.currency,
-      order_id: data.razorpayOrderId,
-      name: page.title,
-      prefill: { name: buyer.name, email: buyer.email, contact: buyer.phone },
-      notes: { order_id: data.orderId },
-      theme: { color: "#0052ff" },
-      handler: async (response: RazorpayResponse) => {
-        // Even if this call fails, the success page waits for the webhook.
-        await fetch("/api/checkout/verify", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ orderId: data.orderId, ...response }),
-        }).catch(() => {});
-        router.push(successUrl);
-      },
-      modal: { ondismiss: () => setBusy(false) },
-    });
-    rzp.on("payment.failed", (r) => setError(r.error?.description ?? "Payment failed. You can try again."));
-    rzp.open();
   }
 
   return (
@@ -245,11 +178,6 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
         <Field label="Email" hint="Your files will be sent here">
           <input type="email" required value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} className={inputClass} autoComplete="email" />
         </Field>
-        {!usd && (
-          <Field label="Phone">
-            <input type="tel" required value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} className={inputClass} autoComplete="tel" placeholder="98765 43210" />
-          </Field>
-        )}
         {fields.map((f) => (
           <Field key={f.id} label={f.required ? f.label : `${f.label} (optional)`}>
             {f.type === "textarea" ? (
@@ -358,7 +286,12 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
         {/* Pinned to the bottom of the screen on phones, so paying is always one tap away. */}
         <div className="sticky bottom-0 mt-auto z-10 -mx-5 space-y-2 border-t border-hairline bg-canvas px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] @3xl:static @3xl:mx-0 @3xl:border-0 @3xl:p-0">
           {error && <p className="text-[14px] font-medium text-down">{error}</p>}
-          {usd && !preview ? (
+          {preview ? (
+            <>
+              <Button type="button" variant="hero" className="w-full">{`${page.buttonLabel}: ${money(payable)}`}</Button>
+              <p className="text-center text-[12px] text-muted">Secured by PayPal · Pay with PayPal or a card</p>
+            </>
+          ) : (
             <>
               <p className="flex items-baseline justify-between text-[15px]">
                 <span className="font-semibold">{page.buttonLabel}</span>
@@ -369,13 +302,6 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
               {paypalState === "loading" && <p className="text-center text-[13px] text-muted">Loading PayPal…</p>}
               {paypalState === "failed" && <p className="text-center text-[13px] text-down">PayPal didn&apos;t load. Check your connection or turn off ad blockers, then reload the page.</p>}
               <p className="text-center text-[12px] text-muted">Secured by PayPal · Pay with PayPal or a card</p>
-            </>
-          ) : (
-            <>
-              <Button type="submit" variant="hero" className="w-full" loading={busy}>
-                {busy ? "Opening payment" : `${page.buttonLabel}: ${money(payable)}`}
-              </Button>
-              <p className="text-center text-[12px] text-muted @3xl:hidden">{usd ? "Secured by PayPal · Pay with PayPal or a card" : "Secured by Razorpay · UPI, cards, netbanking"}</p>
             </>
           )}
         </div>

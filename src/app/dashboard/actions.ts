@@ -35,8 +35,8 @@ export async function createPage(_prev: ActionState, formData: FormData): Promis
   const slug = `${slugify(title)}-${crypto.randomBytes(2).toString("hex")}`;
   const { data, error } = await supabase
     .from("payment_pages")
-    // A starting price: ₹99 or $9 (the page takes the store's currency).
-    .insert({ creator_id: profile.id, title: title.slice(0, 200), slug, amount_paise: profile.store_currency === "USD" ? 900 : 9900 })
+    // A starting price of $9.
+    .insert({ creator_id: profile.id, title: title.slice(0, 200), slug, amount_paise: 900 })
     .select("id")
     .single();
   if (error) return { error: planLimitMessage(error.message) ?? error.message };
@@ -244,7 +244,6 @@ export async function deletePageLink(linkId: string, pageId: string) {
 
 // ---------------------------------------------------------------- settings
 
-// Bank details have their own form (payout-actions.ts), with a cancelled cheque.
 const profileSchema = z.object({
   name: z.string().trim().max(120),
 });

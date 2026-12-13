@@ -58,6 +58,9 @@ export async function importFromSuperprofile(raw: unknown, ownsPage: boolean): P
   if (parsed.data.url && !isSuperprofileUrl(parsed.data.url)) return { error: "Only pages from superprofile.bio can be imported." };
   const plan = planImport(parsed.data);
   const notes = [...plan.notes];
+  // Superprofile prices are in rupees and Reviewlabs sells in US dollars, so
+  // prices aren't carried over: the page starts at $9 and the add-on at $5.
+  if (plan.pricePaise) notes.push("Superprofile prices are in rupees. Set your price in US dollars in the editor before publishing.");
   const supabase = await createClient();
 
   // 1. The page itself, as a draft. Plan limits are enforced by the database.
@@ -68,8 +71,7 @@ export async function importFromSuperprofile(raw: unknown, ownsPage: boolean): P
       creator_id: profile.id,
       title: plan.title,
       slug,
-      amount_paise: plan.pricePaise ?? 9900,
-      compare_at_paise: plan.compareAtPaise,
+      amount_paise: 900,
       button_label: plan.buttonLabel,
       status: "draft",
       refund_policy: plan.refundPolicy,
@@ -148,8 +150,7 @@ export async function importFromSuperprofile(raw: unknown, ownsPage: boolean): P
         title: plan.offer.title,
         description: plan.offer.description,
         image_url: plan.offer.image ? copied.get(plan.offer.image) ?? null : null,
-        price_paise: plan.offer.pricePaise,
-        compare_at_paise: plan.offer.compareAtPaise,
+        price_paise: 500,
         active: false, // no file yet; the creator turns it on after uploading one
       });
       if (offerError) {
@@ -175,7 +176,7 @@ export async function importFromSuperprofile(raw: unknown, ownsPage: boolean): P
       offer: offerImported,
       policies: Boolean(plan.refundPolicy || plan.terms),
     },
-    priceSet: plan.pricePaise !== null,
+    priceSet: false,
     notes,
   };
 }

@@ -149,3 +149,37 @@ begin
    where id = p_creator_id
      and not is_admin;
 end $$;
+
+-- ---------------------------------------------------------------- payments list
+-- The view's o.* was expanded when it was created, so it lacks the PayPal
+-- columns from 0037. Recreated with the same definition.
+drop view public.order_attempts;
+create view public.order_attempts with (security_invoker = true) as
+select
+  o.*,
+  p.slug as page_slug,
+  regexp_replace(o.buyer_phone, '\D', '', 'g') as buyer_phone_digits,
+  case
+    when o.status in ('paid', 'partially_refunded') then 'paid'
+    when o.status = 'refunded' then 'refunded'
+    when exists (
+      select 1 from public.orders later
+       where later.page_id = o.page_id
+         and lower(later.buyer_email) = lower(o.buyer_email)
+         and later.status in ('paid', 'partially_refunded', 'refunded')
+         and later.created_at > o.created_at
+    ) then 'paid_later'
+    when exists (
+      select 1 from public.orders later
+       where later.page_id = o.page_id
+         and lower(later.buyer_email) = lower(o.buyer_email)
+         and later.created_at > o.created_at
+    ) then 'retried'
+    when o.status = 'failed' then 'failed'
+    else 'abandoned'
+  end as stage
+from public.orders o
+join public.payment_pages p on p.id = o.page_id;
+
+revoke all on public.order_attempts from anon;
+grant select on public.order_attempts to authenticated;

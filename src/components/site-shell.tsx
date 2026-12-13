@@ -34,7 +34,7 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto mt-14 flex max-w-[1200px] flex-wrap justify-between gap-3 border-t border-hairline py-6 text-[13px] text-muted">
         <p>© 2026 {site.legalName}. {site.name} is a product of {site.legalName}.</p>
-        <p>Payments are processed by Razorpay. We never see your card or UPI details.</p>
+        <p>Payments are processed by PayPal. We never see your card or PayPal login.</p>
       </div>
     </footer>
   );
@@ -68,7 +68,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
       <main className="flex-1 px-5 py-8 sm:px-8 md:py-12">{children}</main>
       <footer className="border-t border-hairline bg-canvas px-5 py-6 text-[13px] text-muted sm:px-8">
         <div className="mx-auto flex max-w-[1100px] flex-wrap justify-between gap-3">
-          <p>Sold through {site.name} by {site.legalName}. Payments by Razorpay.</p>
+          <p>Sold through {site.name} by {site.legalName}. Payments by PayPal.</p>
           <p className="flex flex-wrap gap-x-4">
             {legalLinks.map((l) => <Link key={l.href} href={l.href} className="py-1.5">{l.label}</Link>)}
           </p>

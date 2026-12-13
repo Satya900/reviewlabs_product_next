@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Button, FormMessage, buttonClass, cx } from "@/components/ui";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { importPayloadSchema, planImport, type ImportPayload } from "@/lib/superprofile-import";
 import { SaveSteps } from "@/components/import-guide";
 import { importFromSuperprofile, type ImportResult } from "./actions";
@@ -133,13 +133,13 @@ function Preview({ payload, creatorPlan, onReset }: { payload: ImportPayload; cr
   if (result && "pageId" in result) return <Done result={result} />;
 
   const rows: [string, string][] = [
-    ["Price", plan.pricePaise ? `${formatPaise(plan.pricePaise)}${plan.compareAtPaise ? ` (was ${formatPaise(plan.compareAtPaise)})` : ""}` : "Not found, you'll set it"],
+    ["Price", `${plan.pricePaise ? `${formatMoney(plan.pricePaise, "INR")} on Superprofile. ` : ""}You'll set it in US dollars`],
     ["Button text", plan.buttonLabel],
     ["Description", plan.descriptionHtml ? `${plan.descriptionHtml.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length} words, ${(plan.descriptionHtml.match(/<img/g) ?? []).length} images` : "None"],
     ["Testimonials", String(plan.testimonials.length)],
     ["FAQs", String(plan.faqs.length)],
-    ["Checkout questions", plan.fields.length ? plan.fields.map((f) => f.label).join(", ") : "None besides name, email and phone"],
-    ["Add-on offer", plan.offer ? `${plan.offer.title} · ${formatPaise(plan.offer.pricePaise)}${creatorPlan ? "" : " (needs a plan, will be skipped)"}` : "None"],
+    ["Checkout questions", plan.fields.length ? plan.fields.map((f) => f.label).join(", ") : "None besides name and email"],
+    ["Add-on offer", plan.offer ? `${plan.offer.title}${creatorPlan ? ", price set in US dollars" : " (needs a plan, will be skipped)"}` : "None"],
     ["Refund policy and terms", plan.refundPolicy || plan.terms ? [plan.refundPolicy && "Refund policy", plan.terms && "Terms"].filter(Boolean).join(" and ") : "None"],
   ];
 

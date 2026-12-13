@@ -10,7 +10,6 @@ export const metadata = { title: "Connect PayPal" };
 export default async function PayPalSetupPage({ searchParams }: PageProps<"/dashboard/setup/paypal">) {
   const profile = await requirePlan();
   const { paypal } = await searchParams;
-  if (profile.store_currency !== "USD") redirect("/dashboard/setup/payouts?welcome=1");
   if (profile.paypal_connected_at && paypal !== "connected") redirect("/dashboard?welcome=1");
   return (
     <>

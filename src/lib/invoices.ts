@@ -13,7 +13,8 @@ export type Invoice = {
   invoice_number: string;
   issued_at: string;
   paid_at: string;
-  razorpay_payment_id: string;
+  payment_id: string;
+  currency: string;
   seller_legal_name: string | null;
   seller_trade_name: string | null;
   seller_gstin: string;

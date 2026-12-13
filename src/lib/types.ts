@@ -68,8 +68,6 @@ export type Order = {
   offer_price_paise: number;
   currency: string;
   status: OrderStatus;
-  razorpay_order_id: string | null;
-  razorpay_payment_id: string | null;
   provider: "razorpay" | "paypal";
   paypal_capture_id: string | null;
   tracking: Tracking;

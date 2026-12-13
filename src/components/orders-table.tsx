@@ -49,7 +49,7 @@ export function OrdersTable({ orders, actions }: { orders: Order[]; actions?: (o
               </td>
               <td className={tableClass.td}>
                 <Badge status={o.status} />
-                {(o.razorpay_payment_id ?? o.paypal_capture_id) && <p className="num mt-1.5 text-[11px] text-muted">{o.razorpay_payment_id ?? `PayPal ${o.paypal_capture_id}`}</p>}
+                {o.paypal_capture_id && <p className="num mt-1.5 text-[11px] text-muted">PayPal {o.paypal_capture_id}</p>}
               </td>
               {actions && <td className={tableClass.td}>{actions(o)}</td>}
             </tr>

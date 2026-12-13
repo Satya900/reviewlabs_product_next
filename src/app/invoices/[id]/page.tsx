@@ -110,7 +110,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
         <p className="mt-2 text-right text-[13px] text-body">{amountInWords(inv.total_paise)}</p>
 
         <footer className="mt-8 space-y-1 border-t border-hairline pt-5 text-[12px] text-muted">
-          <p>Paid in full via Razorpay (payment ID <span className="num">{inv.razorpay_payment_id}</span>).</p>
+          <p>Paid in full via PayPal (transaction ID <span className="num">{inv.payment_id}</span>).</p>
           <p>This is a computer-generated invoice and does not need a signature.</p>
         </footer>
       </article>

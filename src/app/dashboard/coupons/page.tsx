@@ -37,7 +37,7 @@ export default async function CouponsPage() {
 
   return (
     <>
-      <PageTitle sub="Buyers enter the code at checkout. Discounts come off the price before Razorpay charges them.">Coupons</PageTitle>
+      <PageTitle sub="Buyers enter the code at checkout. Discounts come off the price before PayPal charges them.">Coupons</PageTitle>
       <Panel title="New coupon">
         <CouponForm pages={pages ?? []} currency={profile.store_currency} />
       </Panel>

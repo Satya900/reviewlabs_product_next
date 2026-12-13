@@ -24,10 +24,8 @@ export default async function DashboardHome({ searchParams }: PageProps<"/dashbo
   ]);
 
   const sales30 = (last30 ?? []).reduce((sum, o) => sum + o.amount_paise, 0);
-  const usd = profile.store_currency === "USD";
   const money = (minor: number) => formatMoney(minor, profile.store_currency);
-  const missingPayout = !profile.is_admin && !usd && !profile.payout_bank_submitted_at;
-  const missingPayPal = usd && !profile.paypal_merchant_id;
+  const missingPayPal = !profile.is_admin && !profile.paypal_merchant_id;
 
   return (
     <>
@@ -38,17 +36,8 @@ export default async function DashboardHome({ searchParams }: PageProps<"/dashbo
           <Link href="/dashboard/settings#paypal" className="link">Connect your PayPal account</Link> to start selling. Buyers pay you through PayPal.
         </Notice>
       )}
-      {missingPayout && (
-        <Notice tone="warn">
-          Add your bank account in <Link href="/dashboard/settings" className="link">Settings</Link> so you can request payouts.
-        </Notice>
-      )}
       <div className="grid gap-4 sm:grid-cols-3">
-        {usd ? (
-          <Stat label="Paid to your PayPal" value={money(balance?.gross_sales_paise ?? 0)} sub="All time, before PayPal's fees" />
-        ) : (
-          <Stat label="Balance owed to you" value={money(balance?.balance_paise ?? 0)} />
-        )}
+        <Stat label="Paid to your PayPal" value={money(balance?.gross_sales_paise ?? 0)} sub="All time, before PayPal's fees" />
         <Stat label="Sales, last 30 days" value={money(sales30)} sub={`${last30?.length ?? 0} orders`} />
         <Stat label="Live pages" value={liveCount ?? 0} />
       </div>

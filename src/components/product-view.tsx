@@ -8,7 +8,7 @@ import { ProductCheckout } from "@/components/product-checkout";
 export type ProductViewData = {
   title: string;
   amountPaise: number;
-  // INR or USD (the creator's store currency).
+  // The store's currency (USD; older orders and pages may be INR).
   currency?: string;
   compareAtPaise?: number | null;
   coverImageUrl: string | null;
