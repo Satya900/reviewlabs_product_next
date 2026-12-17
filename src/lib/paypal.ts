@@ -235,17 +235,39 @@ export async function accountFromCode(code: string): Promise<PayPalAccount> {
     headers: { authorization: basicAuth(), "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", code }),
   });
-  if (!res.ok) throw new PayPalError(`connect token: HTTP ${res.status}`, res.status);
+  if (!res.ok) throw new PayPalError(`connect token: HTTP ${res.status} ${await errorText(res)}`.trim(), res.status);
   const { access_token } = (await res.json()) as { access_token: string };
 
-  const info = await fetch(`${apiBase()}/v1/identity/oauth2/userinfo?schema=paypalv1.1`, {
-    headers: { authorization: `Bearer ${access_token}` },
-  });
-  if (!info.ok) throw new PayPalError(`userinfo: HTTP ${info.status}`, info.status);
-  const data = (await info.json()) as { payer_id?: string; verified_account?: boolean | string; emails?: { value: string; primary?: boolean }[] };
-  if (!data.payer_id) throw new PayPalError("userinfo: no payer_id", 502);
-  const email = data.emails?.find((e) => e.primary)?.value ?? data.emails?.[0]?.value ?? null;
-  return { merchantId: data.payer_id, email, verified: data.verified_account === true || data.verified_account === "true" };
+  // The OpenID Connect userinfo is the documented one (sandbox and live); the
+  // older paypalv1.1 schema is a fallback.
+  let failure = "";
+  for (const path of ["/v1/identity/openidconnect/userinfo?schema=openid", "/v1/identity/oauth2/userinfo?schema=paypalv1.1"]) {
+    const info = await fetch(`${apiBase()}${path}`, { headers: { authorization: `Bearer ${access_token}` } });
+    if (!info.ok) {
+      failure += ` ${path.split("?")[0]}: HTTP ${info.status} ${await errorText(info)};`;
+      continue;
+    }
+    const data = (await info.json()) as {
+      payer_id?: string;
+      verified_account?: boolean | string;
+      email?: string;
+      emails?: { value: string; primary?: boolean }[];
+    };
+    if (!data.payer_id) {
+      failure += ` ${path.split("?")[0]}: no payer_id;`;
+      continue;
+    }
+    const email = data.email ?? data.emails?.find((e) => e.primary)?.value ?? data.emails?.[0]?.value ?? null;
+    return { merchantId: data.payer_id, email, verified: data.verified_account === true || data.verified_account === "true" };
+  }
+  throw new PayPalError(`userinfo:${failure}`, 502);
+}
+
+// PayPal's error code and description from a failed response, for the logs
+// (never the body itself, which can hold account details).
+async function errorText(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => ({}))) as { error?: string; error_description?: string; name?: string; message?: string; debug_id?: string };
+  return [body.error ?? body.name, body.error_description ?? body.message, body.debug_id && `debug_id ${body.debug_id}`].filter(Boolean).join(" ");
 }
 
 // ---------------------------------------------------------------- webhooks
