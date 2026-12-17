@@ -88,8 +88,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       if (error) console.error("[signup] attribution", error.message);
     });
   }
-  // Step 2: the bank account for payouts (skippable), then the dashboard.
-  redirect("/dashboard/setup/payouts?welcome=1");
+  // Step 2: connect the PayPal account buyers pay (skippable), then the dashboard.
+  redirect("/dashboard/setup/paypal?welcome=1");
 }
 
 // ---------------------------------------------------------------- sign in

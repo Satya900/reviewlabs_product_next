@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, EmptyState, buttonClass, cx, inputClass, tableClass } from "@/components/ui";
 import { SmallCopyButton } from "@/components/copy-button";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { PAYMENT_FILTERS, STAGE_BADGE, STAGE_LABEL, followUpLinks, type PaymentFilterKey } from "@/lib/follow-up";
 import { PER_PAGE, type PaymentRow } from "@/lib/payments-list";
 
@@ -142,7 +142,7 @@ export function PaymentsBrowser({ basePath, params, rows, total, counts, appUrl,
                     <td className={`${tableClass.td} whitespace-nowrap align-top`}><Amount o={o} /></td>
                     <td className={`${tableClass.td} whitespace-nowrap align-top`}>
                       <Badge status={STAGE_BADGE[o.stage]} label={STAGE_LABEL[o.stage]} />
-                      {o.razorpay_payment_id && <p className="num mt-1.5 text-[11px] text-muted">{o.razorpay_payment_id}</p>}
+                      {o.paypal_capture_id && <p className="num mt-1.5 text-[11px] text-muted">PayPal {o.paypal_capture_id}</p>}
                     </td>
                     <td className={`${tableClass.td} align-top`}><FollowUp o={o} appUrl={appUrl} /></td>
                   </tr>
@@ -193,8 +193,8 @@ function Answers({ o }: { o: PaymentRow }) {
 function Amount({ o }: { o: PaymentRow }) {
   return (
     <>
-      <span className="num">{formatPaise(o.amount_paise)}</span>
-      {o.coupon_code && <p className="text-[12px] text-muted">{o.coupon_code}, <span className="num">−{formatPaise(o.discount_paise)}</span></p>}
+      <span className="num">{formatMoney(o.amount_paise, o.currency)}</span>
+      {o.coupon_code && <p className="text-[12px] text-muted">{o.coupon_code}, <span className="num">−{formatMoney(o.discount_paise, o.currency)}</span></p>}
       {o.offer_title && <p className="text-[12px] text-primary">+ {o.offer_title}</p>}
     </>
   );
@@ -211,7 +211,7 @@ function FollowUp({ o, appUrl }: { o: PaymentRow; appUrl: string }) {
         </a>
       )}
       <a href={links.email} className="inline-flex h-9 items-center rounded-full bg-surface-strong px-3 text-[13px] font-semibold text-ink">Email</a>
-      <SmallCopyButton value={o.buyer_phone} label="Copy phone" />
+      {o.buyer_phone && <SmallCopyButton value={o.buyer_phone} label="Copy phone" />}
     </div>
   );
 }

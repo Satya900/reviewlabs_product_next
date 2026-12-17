@@ -8,26 +8,28 @@ import { site } from "./site.ts";
 // database). Creator unlocks unlimited selling; Pro adds the growth tools
 // (AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no
 // branding). Without a plan or trial the creator's store is offline. No
-// platform fee on sales; Razorpay's charge is passed on at cost.
+// platform fee on sales: buyers pay the creator's PayPal, which takes its fee.
 
 export type Tier = "creator" | "pro";
 export type Interval = "month" | "year";
 // What a creator can use right now. "trial" = Creator features within TRIAL_LIMITS.
 export type CurrentTier = Tier | "trial" | "none";
 
+// In US cents.
 export const PLAN_PRICES: Record<Tier, Record<Interval, number>> = {
-  creator: { month: site.creatorMonthlyPaise, year: site.creatorYearlyPaise },
-  pro: { month: site.proMonthlyPaise, year: site.proYearlyPaise },
+  creator: { month: site.creatorMonthlyCents, year: site.creatorYearlyCents },
+  pro: { month: site.proMonthlyCents, year: site.proYearlyCents },
 };
 export const TRIAL_DAYS = site.trialDays;
 // What the trial includes (the database enforces the same numbers, migration 0035).
 export const TRIAL_LIMITS = { pages: 1, leadMagnets: 1 } as const;
-// Razorpay's charge, about 2% plus 18% GST, passed on at cost.
-export const GATEWAY_FEE_LABEL = "about 2.36%";
+// PayPal's own fee, charged in the creator's PayPal account (it varies by
+// country and payment method).
+export const GATEWAY_FEE_LABEL = "PayPal's standard fee";
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
-export const priceLabel = (tier: Tier, interval: Interval) => rupees(PLAN_PRICES[tier][interval]);
-export const yearlySaving = (tier: Tier) => rupees(PLAN_PRICES[tier].month * 12 - PLAN_PRICES[tier].year);
+const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
+export const priceLabel = (tier: Tier, interval: Interval) => dollars(PLAN_PRICES[tier][interval]);
+export const yearlySaving = (tier: Tier) => dollars(PLAN_PRICES[tier].month * 12 - PLAN_PRICES[tier].year);
 export const planName = (tier: Tier) => (tier === "pro" ? "Pro" : "Creator");
 
 const GRACE_MS = 3 * 86_400_000;
@@ -75,14 +77,14 @@ export function trialDaysLeft(p: PlanFields, now = Date.now()): number | null {
 }
 
 // Who can upgrade in one click: Creator on an active monthly or yearly
-// subscription (not lifetime, not cancelling, not granted by an admin).
-export function canUpgradeInOneClick(p: { plan: string; plan_status: string; plan_interval: string | null; razorpay_subscription_id: string | null; is_admin: boolean }): boolean {
-  if (p.is_admin || p.plan !== "creator" || p.plan_status !== "active" || !p.razorpay_subscription_id) return false;
+// subscription (not cancelling, not granted by an admin).
+export function canUpgradeInOneClick(p: { plan: string; plan_status: string; plan_interval: string | null; subscription_id: string | null; is_admin: boolean }): boolean {
+  if (p.is_admin || p.plan !== "creator" || p.plan_status !== "active" || !p.subscription_id) return false;
   return p.plan_interval === "month" || p.plan_interval === "year";
 }
 
 // Creator → Pro mid-period: pay the price difference for the days left, in
-// whole rupees (at least ₹1). Pro then renews at full price on the same date
+// whole dollars (at least $1). Pro then renews at full price on the same date
 // Creator would have, so the billing date never moves.
 export function upgradeQuote(interval: Interval, periodEnd: Date, now = Date.now()): { paise: number; daysLeft: number } {
   const periodMs = (interval === "year" ? 365 : 30) * 86_400_000;
@@ -114,12 +116,13 @@ export const premiumCopy: Record<PremiumFeature, { title: string; body: string; 
 export const creatorFeatures = [
   "Unlimited product pages and lead magnets",
   "0% platform fee on every sale",
-  "UPI, card and netbanking checkout",
+  "PayPal and card checkout, paid straight to your PayPal",
   "Instant delivery and lifetime download links",
   "Link-in-bio storefront at reviewlabs.space/@you",
+  "Custom checkout questions, testimonials and FAQ",
   "Sales dashboard: views, sales and revenue",
-  "Orders, CSV export and GST invoices",
-  "Payouts to your bank on request",
+  "Orders, buyer list and CSV export",
+  "Payments follow-up: failed and abandoned checkouts",
 ];
 
 // Pro: the tools that grow sales.
@@ -140,17 +143,17 @@ export const planMatrix: { group: string; rows: { feature: string; creator: Plan
   {
     group: "Price",
     rows: [
-      { feature: "Monthly (GST included)", creator: `${priceLabel("creator", "month")}/month`, pro: `${priceLabel("pro", "month")}/month` },
+      { feature: "Monthly", creator: `${priceLabel("creator", "month")}/month`, pro: `${priceLabel("pro", "month")}/month` },
       { feature: "Yearly (2 months free)", creator: `${priceLabel("creator", "year")}/year`, pro: `${priceLabel("pro", "year")}/year` },
       { feature: "Platform fee per sale", creator: "0%", pro: "0%" },
-      { feature: "Payment gateway charge (Razorpay, at cost)", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
+      { feature: "Payment fee (charged by PayPal)", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
     ],
   },
   {
     group: "Sell",
     rows: [
       { feature: "Product pages and lead magnets", creator: "Unlimited", pro: "Unlimited" },
-      { feature: "UPI, cards and netbanking via Razorpay", creator: true, pro: true },
+      { feature: "PayPal and card checkout, paid straight to your PayPal", creator: true, pro: true },
       { feature: "Files and links (Notion, Drive, Canva, groups) as products", creator: true, pro: true },
       { feature: "Custom checkout questions, testimonials and FAQ", creator: true, pro: true },
       { feature: "Instant delivery and lifetime download links", creator: true, pro: true },
@@ -177,8 +180,7 @@ export const planMatrix: { group: string; rows: { feature: string; creator: Plan
       { feature: "Traffic sources: Instagram, WhatsApp, YouTube, AutoDM…", creator: false, pro: true },
       { feature: "AutoDM stats: DMs sent and link clicks", creator: false, pro: true },
       { feature: "Orders, earnings ledger and CSV export", creator: true, pro: true },
-      { feature: "GST invoice for every plan payment", creator: true, pro: true },
-      { feature: "Payouts to your bank on request (from ₹500), with UTR", creator: true, pro: true },
+      { feature: "Invoice for every plan payment", creator: true, pro: true },
     ],
   },
 ];

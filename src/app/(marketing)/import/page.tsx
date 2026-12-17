@@ -6,13 +6,12 @@ import { site } from "@/lib/site";
 
 export const metadata = {
   title: "Import from Superprofile",
-  description: "Move a Superprofile product page to Reviewlabs in about a minute: save the page, upload it, and get a draft with your text, prices, images, testimonials and FAQs.",
+  description: "Move a Superprofile product page to Reviewlabs in about a minute: save the page, upload it, and get a draft with your text, images, testimonials and FAQs.",
   alternates: { canonical: "/import" },
 };
 
 const IMPORTED = [
   "Title and the buy button's text",
-  "Price, and the original price shown crossed out",
   "Full description with headings, lists, links and images",
   "Cover image and every image in the description, copied to Reviewlabs",
   "Testimonials, with their names, ratings and photos",
@@ -38,7 +37,7 @@ export default function ImportGuide() {
       <PageHero
         kicker="Import"
         title="Bring your Superprofile page over in about a minute."
-        sub="Save your product page from your browser, upload the file to Reviewlabs, and get a ready-to-finish draft with your text, prices, images, testimonials, FAQs and policies. No copying and pasting."
+        sub="Save your product page from your browser, upload the file to Reviewlabs, and get a ready-to-finish draft with your text, images, testimonials, FAQs and policies. No copying and pasting."
       >
         <div className="flex flex-wrap gap-3 pt-2">
           <Link href="/signup" className={buttonClass.hero}>Get started</Link>
@@ -53,7 +52,7 @@ export default function ImportGuide() {
             items={[
               { title: "Save your page", body: "Open your product page on superprofile.bio on a laptop or desktop and press Ctrl+S (Cmd+S on a Mac). Choose “Webpage, Complete”." },
               { title: "Upload the .html file", body: "In Reviewlabs, go to Payment pages → Import from Superprofile and choose the file. We show you everything we found before anything is saved." },
-              { title: "Finish the draft", body: "Upload the file buyers get, check the price, and set the page to Live. Then swap the link in your bio." },
+              { title: "Finish the draft", body: "Upload the file buyers get, set your price in US dollars, and set the page to Live. Then swap the link in your bio." },
             ]}
           />
         </div>
@@ -79,7 +78,7 @@ export default function ImportGuide() {
             {[
               ["Open the importer", <>Log in and go to <b>Payment pages</b>, then <b>Import from Superprofile</b>. New here? <Link href="/signup" className="link">Create a free account</Link> first.</>],
               ["Choose or drop the .html file", "The file is read in your browser. If it isn't a Superprofile product page, we tell you straight away and what to do instead."],
-              ["Review what we found", "You see the price, button text, description, testimonials, FAQs, checkout questions, add-on offer and policies, side by side with your cover."],
+              ["Review what we found", "You see the button text, description, testimonials, FAQs, checkout questions, add-on offer and policies, side by side with your cover."],
               ["Confirm it's your page and create the draft", "Tick the box to confirm the page is yours, then click Create draft page. Copying the images takes a few seconds."],
             ].map(([t, b], i) => (
               <li key={String(t)} className="flex gap-4">
@@ -126,7 +125,7 @@ export default function ImportGuide() {
           <ol className="space-y-3">
             {[
               ["Upload your product file", "PDFs, ZIPs, sheets, presets: whatever buyers get. Up to 10 MB files are also attached to the receipt email."],
-              ["Check the price", "We read it from the saved page. If it was missing (for example from a Safari save), type it in."],
+              ["Set your price", "Superprofile prices are in rupees and Reviewlabs sells in US dollars, so you set the price yourself in the editor."],
               ["Turn on the add-on offer", "If you had one, upload its file and switch it on."],
               ["Preview and set it Live", "Look it over on the phone preview, then set the page to Live and share the link."],
             ].map(([t, b]) => (
@@ -148,7 +147,7 @@ export default function ImportGuide() {
             <span className="inline-flex items-center gap-2 rounded-full bg-accent-yellow/15 px-3 py-1 text-[13px] font-semibold text-accent-yellow">
               <span className="size-2 animate-pulse rounded-full bg-accent-yellow" aria-hidden /> In development
             </span>
-            <SectionHead dark title="Imports from other platforms are on the way." sub="Superprofile is the first. We're building imports for the other places Indian creators sell, so you can move everything in one go." />
+            <SectionHead dark title="Imports from other platforms are on the way." sub="Superprofile is the first. We're building imports for the other places creators sell, so you can move everything in one go." />
           </div>
           <div className="space-y-5 rounded-3xl bg-dark-elevated p-8">
             <p className="text-[18px] font-semibold">Selling somewhere else today?</p>
@@ -175,7 +174,7 @@ export default function ImportGuide() {
               { q: "Why save the page instead of pasting the link?", a: "Superprofile's pages are protected against automated access, and we respect that. Saving the page from your own browser, where you can already see it, means we never visit Superprofile on your behalf and never need your Superprofile login." },
               { q: "What happens to my Superprofile page?", a: "Nothing. Importing only reads the saved file. Your Superprofile page, buyers and sales stay as they are until you decide to switch it off." },
               { q: "The importer says my file isn't a Superprofile page.", a: "Make sure you saved the product page itself (superprofile.bio/vp/…), not your profile or the checkout. Upload the .html file, not the folder next to it, a .mhtml single file or a Safari Web Archive." },
-              { q: "The price came through empty.", a: "Some saves, like Safari's Page Source, are made before Superprofile shows the price. The draft starts at ₹99 and the importer reminds you to set the right price before you publish." },
+              { q: "Why doesn't my price come over?", a: "Superprofile prices are in rupees and Reviewlabs sells in US dollars. The draft starts at $9 and the importer reminds you to set your price before you publish." },
               { q: "Can you do it for me instead?", a: <>Yes. <a href={migrateHref} className="link">Email us your Superprofile link</a> and we&apos;ll move your products, covers and files for you, free.</> },
             ]}
           />

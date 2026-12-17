@@ -2,28 +2,30 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { escapeHtml, sendEmail } from "@/lib/email";
-import { formatPaise } from "@/lib/money";
-import type { RazorpayPayment } from "@/lib/razorpay";
+import { formatMoney } from "@/lib/money";
+import { captureAmounts, type PayPalCapture } from "@/lib/paypal";
 import type { Order } from "@/lib/types";
 import { orderFiles, orderLinks, type DeliverableLink } from "@/lib/order-files";
 
-// Records a captured Razorpay payment. Idempotent; safe from verify, webhook and cron.
-export async function recordCapturedPayment(payment: RazorpayPayment) {
+// Records a completed PayPal capture. Idempotent; safe from the capture call,
+// the webhook and cron.
+export async function recordPayPalCapture(paypalOrderId: string, capture: PayPalCapture) {
+  const amounts = captureAmounts(capture);
+  if (!amounts) throw new Error(`PayPal capture ${capture.id} has an unreadable amount`);
   const { data, error } = await createAdminClient()
-    .rpc("mark_order_paid", {
-      p_razorpay_order_id: payment.order_id,
-      p_razorpay_payment_id: payment.id,
-      p_amount_paise: payment.amount,
-      p_fee_paise: payment.fee ?? 0,
-      p_tax_paise: payment.tax ?? 0,
-      p_method: payment.method,
-      p_raw: payment,
+    .rpc("mark_paypal_order_paid", {
+      p_paypal_order_id: paypalOrderId,
+      p_capture_id: capture.id,
+      p_amount_minor: amounts.amountMinor,
+      p_currency: amounts.currency,
+      p_fee_minor: amounts.feeMinor,
+      p_raw: capture,
       p_grant_ttl: env.downloadTtlDays() ? `${env.downloadTtlDays()} days` : null,
       p_max_downloads: env.downloadMaxPerGrant(),
     })
     .maybeSingle<{ order_id: string; newly_paid: boolean }>();
-  if (error) throw new Error(`mark_order_paid failed: ${error.message}`);
-  return data; // null when the Razorpay order isn't one of ours
+  if (error) throw new Error(`mark_paypal_order_paid failed: ${error.message}`);
+  return data; // null when the PayPal order isn't one of ours
 }
 
 // Receipt email. Idempotent, and retried by cron until it goes out.
@@ -136,7 +138,7 @@ function deliveryEmail(order: Order, files: DeliveryFile[], links: DeliverableLi
     .join("");
   const hasLinks = links.length > 0;
 
-  const paid = `${formatPaise(order.amount_paise)}${order.coupon_code ? `, coupon ${escapeHtml(order.coupon_code)}` : ""}`;
+  const paid = `${formatMoney(order.amount_paise, order.currency)}${order.coupon_code ? `, coupon ${escapeHtml(order.coupon_code)}` : ""}`;
 
   const html = `<div style="background:#f7f7f7;padding:32px 12px;">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #dee1e6;border-radius:24px;padding:32px;font-family:${font};color:#0a0b0d;">
@@ -160,7 +162,7 @@ function deliveryEmail(order: Order, files: DeliveryFile[], links: DeliverableLi
     downloadsPage && (hasFiles || hasLinks) ? `All your downloads: ${downloadsPage}` : "",
     thankYou ?? "",
     hasFiles ? accessNote() : "",
-    `Paid ${formatPaise(order.amount_paise)} · Order ${order.id}`,
+    `Paid ${formatMoney(order.amount_paise, order.currency)} · Order ${order.id}`,
     "Need help? Just reply to this email.",
   ].filter(Boolean).join("\n\n");
 

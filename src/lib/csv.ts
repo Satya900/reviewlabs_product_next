@@ -18,7 +18,7 @@ const istFmt = new Intl.DateTimeFormat("en-IN", {
   hour12: false,
 });
 
-const rupees = (paise: number | null | undefined) => (paise === null || paise === undefined ? "" : (paise / 100).toFixed(2));
+const amount = (paise: number | null | undefined) => (paise === null || paise === undefined ? "" : (paise / 100).toFixed(2));
 
 export function ordersToCsv(orders: (Order & { creator_email?: string })[], includeCreator = false): string {
   const header = [
@@ -29,14 +29,15 @@ export function ordersToCsv(orders: (Order & { creator_email?: string })[], incl
     "Buyer name",
     "Buyer email",
     "Buyer phone",
-    "List price (INR)",
+    "Currency",
+    "List price",
     "Coupon",
-    "Discount (INR)",
+    "Discount",
     "Add-on",
-    "Add-on price (INR)",
-    "Paid (INR)",
+    "Add-on price",
+    "Paid",
     "Status",
-    "Razorpay payment ID",
+    "PayPal transaction ID",
     "Paid at (IST)",
     "Checkout answers",
   ];
@@ -48,18 +49,19 @@ export function ordersToCsv(orders: (Order & { creator_email?: string })[], incl
     o.buyer_name,
     o.buyer_email,
     o.buyer_phone,
-    rupees(o.list_price_paise ?? o.amount_paise),
+    o.currency,
+    amount(o.list_price_paise ?? o.amount_paise),
     o.coupon_code ?? "",
-    rupees(o.discount_paise ?? 0),
+    amount(o.discount_paise ?? 0),
     o.offer_title ?? "",
-    o.offer_title ? rupees(o.offer_price_paise ?? 0) : "",
-    rupees(o.amount_paise),
+    o.offer_title ? amount(o.offer_price_paise ?? 0) : "",
+    amount(o.amount_paise),
     ("stage" in o && typeof o.stage === "string" ? STAGE_LABEL[o.stage as Stage] ?? o.status : o.status),
-    o.razorpay_payment_id ?? "",
+    o.paypal_capture_id ?? "",
     o.paid_at ? istFmt.format(new Date(o.paid_at)) : "",
     Object.entries(o.form_responses ?? {}).map(([k, v]) => `${k}: ${v}`).join("; "),
   ]);
-  // BOM so Excel opens UTF-8 (₹, Indian names) correctly.
+  // BOM so Excel opens UTF-8 (names in any script) correctly.
   return "﻿" + [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
 

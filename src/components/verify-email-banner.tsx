@@ -29,7 +29,7 @@ export function VerifyEmailBanner({ email, linkSent, canResend }: { email: strin
               ? "That verification link has expired or was already replaced. Send yourself a new one."
               : sent
                 ? <>We sent a link to <b className="break-all">{sent}</b>. Open it on any device to verify. Not there? Check spam or promotions.</>
-                : <>Verify <b className="break-all">{email}</b> to publish your pages and receive payouts. You can keep building in the meantime.</>}
+                : <>Verify <b className="break-all">{email}</b> to publish your pages. You can keep building in the meantime.</>}
           </p>
           {state?.error && <p className="mt-1 font-medium text-down">{state.error}</p>}
         </div>
@@ -58,7 +58,7 @@ export function VerifiedNotice() {
   if (hidden || params.get("verify") !== "done") return null;
   return (
     <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-up/30 bg-up/10 p-4 text-[14px] sm:px-5">
-      <p className="text-ink"><b>Your email is verified.</b> You can now publish your pages and receive payouts.</p>
+      <p className="text-ink"><b>Your email is verified.</b> You can now publish your pages.</p>
       <button type="button" onClick={() => setHidden(true)} className="shrink-0 text-[20px] leading-none text-muted" aria-label="Dismiss">×</button>
     </div>
   );

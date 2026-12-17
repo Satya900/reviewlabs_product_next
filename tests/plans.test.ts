@@ -49,12 +49,12 @@ test("0% platform fee unless a custom deal sets one", () => {
 });
 
 test("prices: yearly is 10 months", () => {
-  assert.equal(priceLabel("creator", "month"), "₹799");
-  assert.equal(priceLabel("creator", "year"), "₹7,990");
-  assert.equal(priceLabel("pro", "month"), "₹1,999");
-  assert.equal(priceLabel("pro", "year"), "₹19,990");
-  assert.equal(yearlySaving("creator"), "₹1,598");
-  assert.equal(yearlySaving("pro"), "₹3,998");
+  assert.equal(priceLabel("creator", "month"), "$9");
+  assert.equal(priceLabel("creator", "year"), "$90");
+  assert.equal(priceLabel("pro", "month"), "$29");
+  assert.equal(priceLabel("pro", "year"), "$290");
+  assert.equal(yearlySaving("creator"), "$18");
+  assert.equal(yearlySaving("pro"), "$58");
 });
 
 test("hard paywall: a new account has no plan until it pays", () => {
@@ -66,13 +66,13 @@ test("hard paywall: a new account has no plan until it pays", () => {
   assert.equal(isNewAccount({ ...base, is_admin: true }), false);
 });
 
-test("upgrade quote: prorated difference in whole rupees, at least ₹1", async () => {
+test("upgrade quote: prorated difference in whole dollars, at least $1", async () => {
   const { upgradeQuote } = await import("../src/lib/plans.ts");
   const in15 = new Date(now + 15 * day);
-  assert.deepEqual(upgradeQuote("month", in15, now), { paise: 60000, daysLeft: 15 }); // (1999-799) × 15/30 = ₹600
-  assert.deepEqual(upgradeQuote("month", new Date(now + 30 * day), now), { paise: 120000, daysLeft: 30 });
-  assert.equal(upgradeQuote("month", new Date(now + 3600_000), now).paise, 200); // ₹1.67 → ₹2
-  assert.equal(upgradeQuote("month", new Date(now - day), now).paise, 100); // floor ₹1
-  assert.equal(upgradeQuote("month", new Date(now + 40 * day), now).paise, 120000); // capped at a full period
-  assert.equal(upgradeQuote("year", new Date(now + 73 * day), now).paise, 240000); // (19990-7990) × 73/365 = ₹2,400
+  assert.deepEqual(upgradeQuote("month", in15, now), { paise: 1000, daysLeft: 15 }); // ($29-$9) × 15/30 = $10
+  assert.deepEqual(upgradeQuote("month", new Date(now + 30 * day), now), { paise: 2000, daysLeft: 30 });
+  assert.equal(upgradeQuote("month", new Date(now + 3600_000), now).paise, 100); // 3 cents → $1
+  assert.equal(upgradeQuote("month", new Date(now - day), now).paise, 100); // floor $1
+  assert.equal(upgradeQuote("month", new Date(now + 40 * day), now).paise, 2000); // capped at a full period
+  assert.equal(upgradeQuote("year", new Date(now + 73 * day), now).paise, 4000); // ($290-$90) × 73/365 = $40
 });

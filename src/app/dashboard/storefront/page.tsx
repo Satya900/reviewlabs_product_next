@@ -19,7 +19,7 @@ export default async function StorefrontSettings() {
     .order("created_at", { ascending: false });
   const { data: pages } = await supabase
     .from("payment_pages")
-    .select("id, slug, title, amount_paise, cover_image_url, status, storefront_visible")
+    .select("id, slug, title, amount_paise, currency, cover_image_url, status, storefront_visible")
     .eq("creator_id", profile.id)
     .neq("status", "archived")
     .order("storefront_position")
@@ -51,6 +51,7 @@ export default async function StorefrontSettings() {
           slug: p.slug,
           title: p.title,
           amountPaise: p.amount_paise,
+          currency: p.currency,
           cover: p.cover_image_url,
           live: p.status === "live",
           visible: p.storefront_visible,

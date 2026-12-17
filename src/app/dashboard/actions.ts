@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { htmlToText, sanitizeDescription } from "@/lib/rich-text";
-import { rupeesToPaise } from "@/lib/money";
+import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { MAX_LINKS, cleanLinkUrl, linkLabelError, suggestLinkLabel } from "@/lib/product-links";
 
 export type ActionState = { error?: string; ok?: string } | null;
@@ -35,7 +35,8 @@ export async function createPage(_prev: ActionState, formData: FormData): Promis
   const slug = `${slugify(title)}-${crypto.randomBytes(2).toString("hex")}`;
   const { data, error } = await supabase
     .from("payment_pages")
-    .insert({ creator_id: profile.id, title: title.slice(0, 200), slug, amount_paise: 9900 })
+    // A starting price of $9.
+    .insert({ creator_id: profile.id, title: title.slice(0, 200), slug, amount_paise: 900 })
     .select("id")
     .single();
   if (error) return { error: planLimitMessage(error.message) ?? error.message };
@@ -56,17 +57,22 @@ const pageSchema = z.object({
 });
 
 export async function updatePage(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requirePlan();
+  const profile = await requirePlan();
   const parsed = pageSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const input = parsed.data;
 
   const amount = rupeesToPaise(input.price);
-  if (amount === null || amount < 100) return { error: "Price must be at least ₹1" };
+  if (amount === null || amount < 100) return { error: `Price must be at least ${formatMoney(100, profile.store_currency)}` };
   if (amount > 50_000_000) return { error: "Price is too high" };
   const compareAt = input.compare_price ? rupeesToPaise(input.compare_price) : null;
   if (input.compare_price && (compareAt === null || compareAt <= amount)) return { error: "The original price must be higher than the price, or left empty" };
   if (compareAt !== null && compareAt > 50_000_000) return { error: "The original price is too high" };
+
+  // USD pages are paid into the creator's PayPal: no taking orders without it.
+  if (input.status === "live" && profile.store_currency === "USD" && !profile.paypal_merchant_id) {
+    return { error: "Connect your PayPal account in Settings before you publish. Buyers pay you through PayPal." };
+  }
 
   const supabase = await createClient();
   const save = (status: typeof input.status) => supabase
@@ -238,7 +244,6 @@ export async function deletePageLink(linkId: string, pageId: string) {
 
 // ---------------------------------------------------------------- settings
 
-// Bank details have their own form (payout-actions.ts), with a cancelled cheque.
 const profileSchema = z.object({
   name: z.string().trim().max(120),
 });

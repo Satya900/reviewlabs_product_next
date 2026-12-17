@@ -14,10 +14,10 @@ export default function Privacy() {
         <ul>
           <li>Name, email address and phone number you enter at checkout.</li>
           <li>Answers to any extra questions the creator added to the page.</li>
-          <li>Order details: product, amount, time, and the payment ID Razorpay gives us.</li>
+          <li>Order details: product, amount, time, and the payment ID PayPal gives us.</li>
           <li>Technical data: IP address, browser type and the page you came from, used for fraud checks and the creator&apos;s sales analytics.</li>
         </ul>
-        <p>We never see or store your card number, CVV, UPI PIN or bank login. Razorpay handles those.</p>
+        <p>We never see or store your card number, CVV or PayPal login. PayPal handles those.</p>
         <p>If you tick &quot;Send me updates and offers&quot; at checkout, the creator can email you about their products through Reviewlabs. It is unticked unless you tick it, and every email has an unsubscribe link.</p>
         <p>Your details are saved when you start checkout, before you pay. If you don&apos;t finish the purchase or the payment fails, the creator can see your details and may contact you about that order.</p>
       </Clause>
@@ -30,7 +30,7 @@ export default function Privacy() {
         <p>The creator receives these details because you asked for their free resource and agreed to receive updates from them. Their emails are sent through Reviewlabs and each has an unsubscribe link; when you unsubscribe, we stop that creator&apos;s emails to you.</p>
       </Clause>
       <Clause n={3} title="What we collect from creators">
-        <p>Your email address, display name, payout details (bank account holder name, account number and IFSC, and the cancelled cheque you upload to confirm them), and the details you give us for your GST invoices (name, state, address and GSTIN if you have one).</p>
+        <p>Your email address, display name, the PayPal account you connect (its PayPal ID and email, which PayPal shares when you connect it), and the details you give us for your invoices (name, country, address, and in India your state and GSTIN if you have one).</p>
         <p>We keep the tax invoices we issue you for your plan for as long as GST law requires, currently 72 months from the due date of the annual return for that year. They cannot be deleted before then, even if you close your account.</p>
         <p>When you sign up, we note which ad or link brought you to Reviewlabs (its campaign tags and, for Meta ads, the ad click) so we can see which of our ads work.</p>
         <p>If you set up a storefront, your handle, photo, bio and social links are shown publicly. If you ask about a custom plan, we keep the details you send us so we can reply.</p>
@@ -52,7 +52,7 @@ export default function Privacy() {
       <Clause n={6} title="Who we share it with">
         <ul>
           <li>The creator whose product you bought, started to buy, or whose lead magnet you filled in: your name, email, phone and answers.</li>
-          <li>Razorpay, to process payments and refunds.</li>
+          <li>PayPal, to process payments, refunds and plan subscriptions.</li>
           <li>Supabase, which hosts our database and file storage.</li>
           <li>Our email provider, to send receipts, download links and verification codes.</li>
           <li>Meta (Instagram), for creators who use AutoDM: we send the creator&apos;s replies through Instagram&apos;s API.</li>

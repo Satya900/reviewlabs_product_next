@@ -1,225 +1,178 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { razorpay, razorpayError } from "@/lib/razorpay";
+import { env } from "@/lib/env";
 import { emailInvoicesSoon } from "@/lib/invoices";
-import { PLAN_PRICES } from "@/lib/plans";
+import { decimalStringToMinor } from "@/lib/money";
+import { cancelSubscription, getSubscription, subscriptionTransactions, type PayPalSubscription } from "@/lib/paypal";
+import { PLAN_PRICES, type Interval, type Tier } from "@/lib/plans";
 
-// The subset of Razorpay's subscription entity we use.
-export type RazorpaySubscription = {
-  id: string;
-  status: "created" | "authenticated" | "active" | "pending" | "halted" | "cancelled" | "completed" | "expired" | "paused";
-  current_end?: number | null;
-  start_at?: number | null;
-  ended_at?: number | null;
-  notes?: Record<string, string> | unknown[];
-};
+// Plan billing with PayPal subscriptions. PayPal is the source of truth: the
+// return from PayPal's approval page, the webhook and the reconcile job all
+// call syncSubscription with a freshly fetched subscription.
 
-const toIso = (unix?: number | null) => (unix ? new Date(unix * 1000).toISOString() : null);
+const PLANS: { tier: Tier; interval: Interval }[] = [
+  { tier: "creator", interval: "month" },
+  { tier: "creator", interval: "year" },
+  { tier: "pro", interval: "month" },
+  { tier: "pro", interval: "year" },
+];
 
-function noteValue(sub: RazorpaySubscription, key: string): string | undefined {
-  return sub.notes && !Array.isArray(sub.notes) ? sub.notes[key] : undefined;
+// Which of our plans a PayPal plan id is, or null for one we don't know.
+export function planFor(planId: string): { tier: Tier; interval: Interval } | null {
+  return PLANS.find((p) => process.env[`PAYPAL_PLAN_${p.tier.toUpperCase()}_${p.interval === "year" ? "YEARLY" : "MONTHLY"}_ID`] === planId) ?? null;
 }
 
-// Creator or Pro. Subscriptions from before Pro existed are Creator.
-const tierOf = (sub: RazorpaySubscription): "creator" | "pro" => (noteValue(sub, "tier") === "pro" ? "pro" : "creator");
+const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
-
-// What the invoice says for a payment the amount alone can't explain: the
-// prorated upfront payment of a Creator → Pro upgrade.
-function paymentDescription(sub: RazorpaySubscription, amount: number): string | null {
-  if (noteValue(sub, "upgrade") !== "yes") return null;
-  const interval = noteValue(sub, "interval") === "year" ? "year" : "month";
-  if (amount === PLAN_PRICES.pro[interval]) return null; // a regular Pro renewal
-  return `Reviewlabs upgrade to Pro, prorated${sub.start_at ? ` until ${dateFmt.format(new Date(sub.start_at * 1000))}` : ""}`;
-}
-
-// Records a plan payment that arrives through Checkout (the first charge).
-export async function recordSubscriptionPayment(sub: RazorpaySubscription, payment: { id: string; amount: number; status: string }) {
-  const owner = await creatorForSubscription(sub);
-  if (!owner || (payment.status !== "captured" && payment.status !== "authorized")) return;
-  // Subscribed during the trial: billing starts when the trial ends, so the
-  // payment Checkout returns is only Razorpay's autopay authorisation (refunded
-  // by Razorpay), not a plan payment. Recording it would issue a GST invoice and
-  // count it as the creator's first payment. The first real charge arrives
-  // later through the subscription.charged webhook.
-  if (noteValue(sub, "after_trial") === "yes" && sub.start_at && sub.start_at * 1000 > Date.now()) return;
-  await createAdminClient().from("subscription_payments").upsert(
-    {
-      creator_id: owner.id,
-      razorpay_subscription_id: sub.id,
-      razorpay_payment_id: payment.id,
-      amount_paise: payment.amount,
-      status: payment.status,
-      period_end: toIso(sub.current_end ?? sub.start_at),
-      description: paymentDescription(sub, payment.amount),
-      raw: payment,
-    },
-    { onConflict: "razorpay_payment_id" },
-  );
-  emailInvoicesSoon(); // the database issued the GST invoice with the payment
-}
+type Owner = { id: string; subscription_id: string | null; pending_subscription_id: string | null; plan_status: string; plan_current_period_end: string | null };
 
 // The creator whose current subscription this is, or whose pending upgrade it is.
-async function creatorForSubscription(sub: RazorpaySubscription) {
-  const admin = createAdminClient();
-  const { data } = await admin
+async function ownerOf(subscriptionId: string): Promise<Owner | null> {
+  const { data } = await createAdminClient()
     .from("profiles")
-    .select("id, razorpay_subscription_id, pending_subscription_id, plan_status, plan_current_period_end")
-    .or(`razorpay_subscription_id.eq.${sub.id},pending_subscription_id.eq.${sub.id}`)
-    .maybeSingle();
+    .select("id, subscription_id, pending_subscription_id, plan_status, plan_current_period_end")
+    .or(`subscription_id.eq.${subscriptionId},pending_subscription_id.eq.${subscriptionId}`)
+    .maybeSingle<Owner>();
   return data;
 }
 
-// The new Pro subscription of an upgrade is authorised (the prorated amount
-// is paid): switch the creator to Pro now, make it their subscription, record
-// the upfront payment, and stop the old Creator subscription renewing.
-// Idempotent: Checkout and the webhook may both call it.
-async function completeUpgrade(sub: RazorpaySubscription, owner: { id: string; razorpay_subscription_id: string | null }) {
-  const admin = createAdminClient();
-  const { data: switched } = await admin
+// The end of what has been paid for: the next charge, or the start of billing
+// when it hasn't started yet (subscribed during the trial, or an upgrade).
+function paidUntil(sub: PayPalSubscription): string | null {
+  return sub.billing_info?.next_billing_time ?? sub.start_time ?? null;
+}
+
+// Records one plan payment. Idempotent by PayPal's transaction id; the
+// database issues the invoice with it.
+export async function recordPlanPayment(
+  sub: PayPalSubscription,
+  payment: { id: string; amountMinor: number; currency: string; time: string },
+  creatorId?: string,
+) {
+  const owner = creatorId ?? (await ownerOf(sub.id))?.id;
+  if (!owner) return;
+  const plan = planFor(sub.plan_id);
+  // An amount that isn't the plan price is an upgrade's prorated part.
+  const regular = plan && PLAN_PRICES[plan.tier][plan.interval] === payment.amountMinor;
+  const until = paidUntil(sub);
+  const { error } = await createAdminClient().from("subscription_payments").upsert(
+    {
+      creator_id: owner,
+      subscription_id: sub.id,
+      payment_id: payment.id,
+      amount_paise: payment.amountMinor,
+      currency: payment.currency,
+      status: "captured",
+      period_end: until,
+      description: regular || !plan ? null : `Reviewlabs upgrade to Pro, prorated${sub.start_time ? ` until ${dateFmt.format(new Date(sub.start_time))}` : ""}`,
+      raw: payment,
+      created_at: payment.time,
+    },
+    { onConflict: "payment_id", ignoreDuplicates: true },
+  );
+  if (error) throw new Error(`record plan payment ${payment.id}: ${error.message}`);
+  emailInvoicesSoon();
+}
+
+// Completed payments on a subscription since `from` (renewals whose webhook
+// never arrived, or the first charge on return from PayPal).
+export async function syncPlanPayments(sub: PayPalSubscription, from: Date) {
+  const owner = await ownerOf(sub.id);
+  if (!owner) return;
+  for (const t of await subscriptionTransactions(sub.id, from)) {
+    const amountMinor = decimalStringToMinor(t.amount_with_breakdown.gross_amount.value);
+    if (t.status !== "COMPLETED" || !amountMinor) continue;
+    await recordPlanPayment(sub, { id: t.id, amountMinor, currency: t.amount_with_breakdown.gross_amount.currency_code, time: t.time }, owner.id);
+  }
+}
+
+// An upgrade's Pro subscription is approved (the prorated part is paid):
+// switch the creator to Pro now and stop the Creator subscription renewing.
+// Idempotent: the return page, the webhook and reconcile may all call it.
+async function completeUpgrade(sub: PayPalSubscription, owner: Owner) {
+  const plan = planFor(sub.plan_id);
+  const { data: switched } = await createAdminClient()
     .from("profiles")
     .update({
       plan: "pro",
       plan_status: "active",
-      plan_interval: noteValue(sub, "interval") === "year" ? "year" : "month",
-      plan_current_period_end: toIso(sub.start_at ?? sub.current_end),
-      razorpay_subscription_id: sub.id,
+      plan_interval: plan?.interval ?? "month",
+      plan_current_period_end: paidUntil(sub),
+      subscription_id: sub.id,
       pending_subscription_id: null,
     })
     .eq("id", owner.id)
     .eq("pending_subscription_id", sub.id)
     .select("id");
-  // The upfront payment, from the subscription's invoices (the webhook carries none).
-  try {
-    const { items } = (await razorpay().invoices.all({ subscription_id: sub.id } as never)) as unknown as { items: { status: string; payment_id: string | null }[] };
-    for (const inv of items.filter((i) => i.status === "paid" && i.payment_id)) {
-      const payment = (await razorpay().payments.fetch(inv.payment_id!)) as unknown as { id: string; amount: number; status: string };
-      await recordSubscriptionPayment(sub, payment);
-    }
-  } catch (e) {
-    console.error(`[billing] upgrade payment for ${sub.id}:`, razorpayError(e));
-  }
-  if (switched?.length && owner.razorpay_subscription_id && owner.razorpay_subscription_id !== sub.id) {
+  if (switched?.length && owner.subscription_id && owner.subscription_id !== sub.id) {
     try {
-      await razorpay().subscriptions.cancel(owner.razorpay_subscription_id, true); // at cycle end: no more Creator charges
+      await cancelSubscription(owner.subscription_id, "Upgraded to Pro");
     } catch (e) {
-      console.error(`[billing] cancel ${owner.razorpay_subscription_id} after upgrade:`, razorpayError(e));
+      console.error(`[billing] cancel ${owner.subscription_id} after upgrade:`, (e as Error).message);
     }
   }
 }
 
-// Applies a subscription's current state to the creator who owns it.
-// Events for an old subscription the creator has since replaced are ignored.
-export async function syncSubscription(sub: RazorpaySubscription, payment?: { id: string; amount: number; status: string } | null) {
-  const owner = await creatorForSubscription(sub);
+// Applies a subscription's current state to the creator who owns it. Events
+// for an old subscription the creator has since replaced are ignored.
+export async function syncSubscription(sub: PayPalSubscription) {
+  const owner = await ownerOf(sub.id);
   if (!owner) return;
   const admin = createAdminClient();
+  const plan = planFor(sub.plan_id);
 
-  // A pending upgrade: completes once authorised; abandoned ones are cleared.
-  // It never changes the current Creator plan otherwise.
+  // A pending upgrade completes once approved; abandoned ones are cleared.
   if (owner.pending_subscription_id === sub.id) {
-    if (sub.status === "authenticated" || sub.status === "active") await completeUpgrade(sub, owner);
-    else if (["cancelled", "expired", "halted", "completed"].includes(sub.status)) {
+    if (sub.status === "ACTIVE" || sub.status === "APPROVED") await completeUpgrade(sub, owner);
+    else if (sub.status !== "APPROVAL_PENDING") {
       await admin.from("profiles").update({ pending_subscription_id: null }).eq("id", owner.id).eq("pending_subscription_id", sub.id);
     }
     return;
   }
-
-  if (payment && (payment.status === "captured" || payment.status === "authorized")) {
-    await admin.from("subscription_payments").upsert(
-      {
-        creator_id: owner.id,
-        razorpay_subscription_id: sub.id,
-        razorpay_payment_id: payment.id,
-        amount_paise: payment.amount,
-        status: payment.status,
-        period_end: toIso(sub.current_end),
-        description: paymentDescription(sub, payment.amount),
-        raw: payment,
-      },
-      { onConflict: "razorpay_payment_id" },
-    );
-    emailInvoicesSoon();
+  if (!plan) {
+    console.error(`[billing] subscription ${sub.id} is on unknown plan ${sub.plan_id}`);
+    return;
   }
 
   switch (sub.status) {
-    case "active":
+    case "ACTIVE":
+    case "APPROVED": // approved, billing starts later (subscribed during the trial)
       await admin
         .from("profiles")
         .update({
-          plan: tierOf(sub),
+          plan: plan.tier,
+          plan_interval: plan.interval,
           // Keep "cancelling" if they already asked to cancel at period end.
           plan_status: owner.plan_status === "cancelling" ? "cancelling" : "active",
-          plan_current_period_end: toIso(sub.current_end),
+          plan_current_period_end: paidUntil(sub),
         })
         .eq("id", owner.id);
       return;
-    case "pending":
-      // Razorpay is retrying the renewal; access continues during the grace period.
+    case "SUSPENDED":
+      // Renewal failed too often; PayPal stops retrying. Access continues
+      // through the grace period after the paid time (plans.ts).
       await admin.from("profiles").update({ plan_status: "past_due" }).eq("id", owner.id);
       return;
-    case "authenticated": {
-      // Subscribed during the trial: autopay is set up and billing starts at
-      // start_at, the end of the trial. The plan runs until then. (Older
-      // subscriptions did the same for the ₹99 intro month.)
-      const startsLater = sub.start_at && sub.start_at * 1000 > Date.now();
-      const deferred = noteValue(sub, "after_trial") === "yes" || noteValue(sub, "intro") === "yes" || noteValue(sub, "upgrade") === "yes";
-      if (!startsLater || !deferred) return;
-      await admin
-        .from("profiles")
-        .update({
-          plan: tierOf(sub),
-          plan_status: owner.plan_status === "cancelling" ? "cancelling" : "active",
-          plan_current_period_end: toIso(sub.start_at),
-        })
-        .eq("id", owner.id);
-      return;
-    }
-    case "cancelled": {
-      // Cancelled before the paid time ran out (e.g. before billing started):
-      // keep the plan until then; the reconcile job ends it afterwards.
-      const paidUntil = owner.plan_current_period_end ? new Date(owner.plan_current_period_end).getTime() : 0;
-      if (owner.plan_status === "cancelling" && paidUntil > Date.now()) return;
+    case "CANCELLED": {
+      // Cancelled before the paid time ran out: keep the plan until then; the
+      // reconcile job ends it afterwards.
+      const until = owner.plan_current_period_end ? new Date(owner.plan_current_period_end).getTime() : 0;
+      if (owner.plan_status === "cancelling" && until > Date.now()) return;
       await admin.rpc("downgrade_to_free", { p_creator_id: owner.id, p_status: "cancelled" });
       return;
     }
-    case "halted":
-    case "completed":
-    case "expired": {
-      const status = sub.status === "completed" ? "expired" : sub.status;
-      await admin.rpc("downgrade_to_free", { p_creator_id: owner.id, p_status: status });
+    case "EXPIRED":
+      await admin.rpc("downgrade_to_free", { p_creator_id: owner.id, p_status: "expired" });
       return;
-    }
     default:
-      return; // created: waiting for the first charge
+      return; // APPROVAL_PENDING: they haven't approved it on PayPal yet
   }
 }
 
-export async function fetchSubscription(id: string): Promise<RazorpaySubscription> {
-  return (await razorpay().subscriptions.fetch(id)) as unknown as RazorpaySubscription;
+export async function fetchAndSync(subscriptionId: string): Promise<PayPalSubscription> {
+  const sub = await getSubscription(subscriptionId);
+  await syncSubscription(sub);
+  return sub;
 }
 
-// Lifetime plan: a one-time order. Marks it paid, gives Creator for good and
-// cancels any subscription the creator had so they are never charged again.
-export async function grantLifetime(orderId: string, paymentId: string, amountPaise: number) {
-  const { data, error } = await createAdminClient()
-    .rpc("grant_lifetime", { p_razorpay_order_id: orderId, p_razorpay_payment_id: paymentId, p_amount_paise: amountPaise })
-    .maybeSingle<{ creator_id: string; newly_granted: boolean; old_subscription_id: string | null }>();
-  if (error) throw new Error(`grant_lifetime failed: ${error.message}`);
-  if (data?.newly_granted) emailInvoicesSoon();
-  if (data?.newly_granted && data.old_subscription_id) {
-    try {
-      await razorpay().subscriptions.cancel(data.old_subscription_id, false);
-    } catch (e) {
-      // Already cancelled or completed is fine; anything else needs a look.
-      const err = e as { error?: { description?: string }; message?: string };
-      console.error(`[billing] cancel ${data.old_subscription_id} after lifetime:`, err.error?.description ?? err.message);
-    }
-  }
-  return data;
-}
-
-export function isLifetimePayment(payment: { notes?: Record<string, string> | unknown[] }) {
-  return !!payment.notes && !Array.isArray(payment.notes) && payment.notes.product === "reviewlabs_lifetime";
-}
+export const billingReturnUrl = () => `${env.appUrl()}/api/billing/return`;

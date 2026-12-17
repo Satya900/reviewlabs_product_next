@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import type { LeadFile, LeadFormData, LeadMagnet, LeadQuestion } from "@/lib/lead-magnets";
 
 export function toFormData(
@@ -40,10 +40,10 @@ export const getPublicLeadMagnet = cache(async (slug: string) => {
     admin.from("lead_magnet_files").select("id, file_name, size_bytes").eq("magnet_id", magnet.id).order("created_at"),
     admin.from("profiles").select("name").eq("id", magnet.creator_id).maybeSingle(),
     magnet.recommended_page_id
-      ? admin.from("payment_pages").select("slug, title, amount_paise, cover_image_url").eq("id", magnet.recommended_page_id).eq("status", "live").maybeSingle()
+      ? admin.from("payment_pages").select("slug, title, amount_paise, currency, cover_image_url").eq("id", magnet.recommended_page_id).eq("status", "live").maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  const recommended = rec ? { slug: rec.slug, title: rec.title, price: formatPaise(rec.amount_paise).replace(/\.00$/, ""), cover: rec.cover_image_url } : null;
+  const recommended = rec ? { slug: rec.slug, title: rec.title, price: formatMoney(rec.amount_paise, rec.currency).replace(/\.00$/, ""), cover: rec.cover_image_url } : null;
   return {
     magnet,
     files: (files ?? []) as LeadFile[],

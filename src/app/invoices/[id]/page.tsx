@@ -3,8 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatPaise } from "@/lib/money";
-import { amountInWords, GST_RATE_PERCENT, stateName } from "@/lib/gst";
+import { formatMoney } from "@/lib/money";
+import { amountInWords, GST_RATE_PERCENT, isExportInvoice, stateName } from "@/lib/gst";
 import type { Invoice } from "@/lib/invoices";
 import { site } from "@/lib/site";
 import { PrintButton } from "./print-button";
@@ -14,7 +14,8 @@ export const metadata = { title: "Tax invoice", robots: { index: false } };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 const state = (code: string | null) => (code ? `${stateName(code) ?? "Unknown"} (${code})` : null);
 
-// A GST tax invoice for one plan payment. The creator sees their own (RLS);
+// A tax invoice for one plan payment: with GST for creators in India, or an
+// export invoice (zero-rated under our LUT) for everyone else. The creator sees their own (RLS);
 // admins can open any. Printable, and saved as PDF from the print dialog.
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
   const { id } = await params;
@@ -27,6 +28,8 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
   const inv = data as Invoice;
   const interState = inv.igst_paise > 0;
   const half = GST_RATE_PERCENT / 2;
+  const exported = isExportInvoice(inv.place_of_supply);
+  const money = (minor: number) => formatMoney(minor, inv.currency);
 
   const row = (label: string, value: string, strong = false) => (
     <div className={`flex justify-between gap-6 py-1.5 ${strong ? "border-t border-hairline pt-3 text-[16px] font-semibold" : ""}`}>
@@ -74,7 +77,10 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
           </div>
         </section>
 
-        <p className="pt-6 text-body">Place of supply: <span className="font-medium text-ink">{state(inv.place_of_supply)}</span> · Reverse charge: No</p>
+        <p className="pt-6 text-body">
+          Place of supply: <span className="font-medium text-ink">{exported ? "Outside India" : state(inv.place_of_supply)}</span> · Reverse charge: No
+        </p>
+        {exported && <p className="mt-1 text-body">Supply meant for export under LUT without payment of integrated tax (IGST).</p>}
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[480px] text-left">
@@ -94,23 +100,25 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                 </td>
                 <td className="num py-3">{inv.sac}</td>
                 <td className="num py-3 text-right">1</td>
-                <td className="num py-3 text-right">{formatPaise(inv.taxable_paise)}</td>
+                <td className="num py-3 text-right">{money(inv.taxable_paise)}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div className="ml-auto mt-4 max-w-xs">
-          {row("Taxable value", formatPaise(inv.taxable_paise))}
-          {interState
-            ? row(`IGST @ ${GST_RATE_PERCENT}%`, formatPaise(inv.igst_paise))
-            : <>{row(`CGST @ ${half}%`, formatPaise(inv.cgst_paise))}{row(`SGST @ ${half}%`, formatPaise(inv.sgst_paise))}</>}
-          {row("Total", formatPaise(inv.total_paise), true)}
+          {row("Taxable value", money(inv.taxable_paise))}
+          {exported
+            ? row("IGST @ 0% (export)", money(0))
+            : interState
+            ? row(`IGST @ ${GST_RATE_PERCENT}%`, money(inv.igst_paise))
+            : <>{row(`CGST @ ${half}%`, money(inv.cgst_paise))}{row(`SGST @ ${half}%`, money(inv.sgst_paise))}</>}
+          {row("Total", money(inv.total_paise), true)}
         </div>
-        <p className="mt-2 text-right text-[13px] text-body">{amountInWords(inv.total_paise)}</p>
+        <p className="mt-2 text-right text-[13px] text-body">{amountInWords(inv.total_paise, inv.currency)}</p>
 
         <footer className="mt-8 space-y-1 border-t border-hairline pt-5 text-[12px] text-muted">
-          <p>Paid in full via Razorpay (payment ID <span className="num">{inv.razorpay_payment_id}</span>).</p>
+          <p>Paid in full via PayPal (transaction ID <span className="num">{inv.payment_id}</span>).</p>
           <p>This is a computer-generated invoice and does not need a signature.</p>
         </footer>
       </article>

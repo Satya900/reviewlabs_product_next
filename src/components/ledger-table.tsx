@@ -1,4 +1,4 @@
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { EmptyState, cx, tableClass } from "@/components/ui";
 import type { LedgerEntry } from "@/lib/types";
 
@@ -11,10 +11,11 @@ const labels: Record<LedgerEntry["entry_type"], string> = {
   payout: "Payout",
   payout_reversal: "Payout returned",
   adjustment: "Adjustment",
+  direct_settlement: "Paid to PayPal",
 };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
-export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
+export function LedgerTable({ entries, currency = "USD" }: { entries: LedgerEntry[]; currency?: string }) {
   if (!entries.length) return <EmptyState>No transactions yet.</EmptyState>;
   return (
     <div className={tableClass.wrap}>
@@ -34,7 +35,7 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
               <td className={`${tableClass.td} font-medium`}>{labels[e.entry_type]}</td>
               <td className={`${tableClass.td} text-body`}>{e.description}</td>
               <td className={cx(tableClass.td, "num whitespace-nowrap text-right", e.amount_paise > 0 && "text-up")}>
-                {e.amount_paise > 0 ? "+" : ""}{formatPaise(e.amount_paise)}
+                {e.amount_paise > 0 ? "+" : ""}{formatMoney(e.amount_paise, currency)}
               </td>
             </tr>
           ))}

@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { submitCustomRequest } from "./actions";
 import { Button, Field, FormMessage, Notice, inputClass, textareaClass, cx } from "@/components/ui";
 
-const VOLUMES = ["Just starting", "Under ₹25,000", "₹25,000 to ₹1 lakh", "₹1 lakh to ₹5 lakh", "Over ₹5 lakh"];
+const VOLUMES = ["Just starting", "Under $500 a month", "$500 to $2,000 a month", "$2,000 to $10,000 a month", "Over $10,000 a month"];
 
 export function CustomForm() {
   const [state, action, pending] = useActionState(submitCustomRequest, null);

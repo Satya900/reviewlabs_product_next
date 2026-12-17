@@ -29,7 +29,7 @@ export default function HowItWorks() {
         <SectionHead kicker="For your buyer" title="Paying takes under a minute." />
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <FeatureCard icon="page" title="1. Open your link">They see your product, price and what&apos;s included.</FeatureCard>
-          <FeatureCard icon="upi" title="2. Pay">Name, email, phone, then UPI, card or netbanking on Razorpay.</FeatureCard>
+          <FeatureCard icon="upi" title="2. Pay">Name and email, then PayPal or a card. The money goes to your PayPal.</FeatureCard>
           <FeatureCard icon="bolt" title="3. Download">The download button appears straight away, and a receipt arrives by email.</FeatureCard>
           <FeatureCard icon="infinity" title="4. Come back anytime">Their link keeps working. Lost it? They get it again by email.</FeatureCard>
         </div>
@@ -37,15 +37,15 @@ export default function HowItWorks() {
 
       <Section tone="dark">
         <div className="grid items-center gap-12 lg:grid-cols-2">
-          <SectionHead dark kicker="Behind the page" title="Built so nothing falls through." sub="Payments go wrong in small ways: a tab closes, a network drops, a bank is slow. This is how we handle those." />
+          <SectionHead dark kicker="Behind the page" title="Built so nothing falls through." sub="Payments go wrong in small ways: a tab closes, a network drops, a card needs a second try. This is how we handle those." />
           <CheckList
             dark
             items={[
-              "An order only counts as paid after Razorpay confirms it to our server",
+              "An order only counts as paid after PayPal confirms it to our server",
               "If the buyer closes the tab mid-payment, they still get their file once the money arrives",
-              "A background check asks Razorpay about orders that haven't settled",
+              "A background check asks PayPal about orders that haven't settled",
               "Receipts are sent once, even when updates arrive twice",
-              "Your earnings are a ledger: sales add a line, fees and refunds subtract one",
+              "Every sale, PayPal fee and refund is recorded, line by line",
             ]}
           />
         </div>

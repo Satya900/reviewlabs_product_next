@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { razorpay, type RazorpayPayment } from "@/lib/razorpay";
-import { recordCapturedPayment, runPostPaymentTasks } from "@/lib/fulfilment";
+import { recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
+import { captureOrder, completedCapture, getOrder } from "@/lib/paypal";
 import { isAuthorizedCron } from "@/lib/cron";
-import { fetchSubscription, grantLifetime, syncSubscription } from "@/lib/billing";
-import { syncOpenPayouts } from "@/lib/payouts";
+import { fetchAndSync, syncPlanPayments } from "@/lib/billing";
 import { syncAllAccounts } from "@/lib/autodm-runner";
 import { sendTrialEmails } from "@/lib/trial-emails";
 import { sendInvoiceEmails } from "@/lib/invoices";
@@ -22,71 +21,42 @@ export async function GET(request: Request) {
 async function reconcile() {
   const admin = createAdminClient();
   const now = Date.now();
-  const summary = { checked: 0, recovered: 0, refundsSynced: 0, plansChecked: 0, postPaymentRetried: 0, payoutsSynced: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
+  const summary = { checked: 0, recovered: 0, plansChecked: 0, postPaymentRetried: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
 
-  // 1. Unpaid orders 10 minutes to 3 days old: ask Razorpay what happened.
-  const { data: pending } = await admin
-    .from("orders")
-    .select("id, razorpay_order_id")
-    .in("status", ["created", "attempted", "failed"])
-    .not("razorpay_order_id", "is", null)
-    .lt("created_at", new Date(now - 10 * 60_000).toISOString())
-    .gt("created_at", new Date(now - 3 * 86_400_000).toISOString())
-    .order("created_at", { ascending: true })
-    .limit(50);
-
-  for (const order of pending ?? []) {
-    summary.checked++;
-    try {
-      const { items } = await razorpay().orders.fetchPayments(order.razorpay_order_id!);
-      const captured = (items as unknown as RazorpayPayment[]).find((p) => p.status === "captured");
-      if (captured) {
-        const result = await recordCapturedPayment(captured);
-        if (result?.newly_paid) {
-          summary.recovered++;
-          await runPostPaymentTasks(result.order_id);
+  // 1. Unpaid orders 10 minutes to 3 hours old: ask PayPal what happened. An
+  //    APPROVED order is one the buyer paid for whose capture call never
+  //    arrived (closed tab): capture it now, within PayPal's 3-hour window.
+  if (env.paypalEnabled()) {
+    const { data: pending } = await admin
+      .from("orders")
+      .select("id, paypal_order_id")
+      .in("status", ["created", "attempted", "failed"])
+      .not("paypal_order_id", "is", null)
+      .lt("created_at", new Date(now - 10 * 60_000).toISOString())
+      .gt("created_at", new Date(now - 3 * 3600_000).toISOString())
+      .order("created_at", { ascending: true })
+      .limit(50);
+    for (const order of pending ?? []) {
+      summary.checked++;
+      try {
+        let ppOrder = await getOrder(order.paypal_order_id!);
+        if (ppOrder.status === "APPROVED") ppOrder = await captureOrder(ppOrder.id);
+        const capture = completedCapture(ppOrder);
+        if (capture) {
+          const result = await recordPayPalCapture(ppOrder.id, capture);
+          if (result?.newly_paid) {
+            summary.recovered++;
+            await runPostPaymentTasks(result.order_id);
+          }
         }
-      }
-    } catch (e) {
-      summary.errors++;
-      console.error(`[reconcile] order ${order.id}:`, e);
-    }
-  }
-
-  // 2. Refunds from the last 3 days (incl. ones issued in the Razorpay dashboard)
-  //    whose webhook never arrived. record_refund is idempotent and ignores
-  //    payments that aren't ours.
-  const from = Math.floor((now - 3 * 86_400_000) / 1000);
-  for (let skip = 0; skip < 500; skip += 100) {
-    let items: { id: string; payment_id: string; amount: number; status: string; notes?: Record<string, string> | unknown[] }[];
-    try {
-      const page = await razorpay().refunds.all({ from, count: 100, skip });
-      items = page.items as unknown as typeof items;
-    } catch (e) {
-      summary.errors++;
-      console.error("[reconcile] list refunds:", e);
-      break;
-    }
-    for (const refund of items) {
-      const notes = Array.isArray(refund.notes) ? {} : (refund.notes ?? {});
-      const { error } = await admin.rpc("record_refund", {
-        p_razorpay_refund_id: refund.id,
-        p_razorpay_payment_id: refund.payment_id,
-        p_amount_paise: refund.amount,
-        p_status: refund.status,
-        p_reason: (notes as Record<string, string>).reason ?? null,
-      });
-      if (error) {
+      } catch (e) {
         summary.errors++;
-        console.error(`[reconcile] refund ${refund.id}:`, error.message);
-      } else {
-        summary.refundsSynced++;
+        console.error(`[reconcile] paypal order ${order.id}:`, (e as Error).message);
       }
     }
-    if (items.length < 100) break;
   }
 
-  // 3. Paid orders whose receipt didn't go out.
+  // 2. Paid orders whose receipt didn't go out.
   const { data: unsentReceipts } = await admin
     .from("orders")
     .select("id")
@@ -99,11 +69,11 @@ async function reconcile() {
     await runPostPaymentTasks(orderId);
   }
 
-  // 4. Paid plans past their paid period (missed renewal or cancel webhook):
-  //    ask Razorpay for the real state.
+  // 3. Paid plans past their paid period (missed renewal or cancel webhook):
+  //    ask PayPal for the real state and any renewal payment it took.
   const { data: lapsed } = await admin
     .from("profiles")
-    .select("id, razorpay_subscription_id")
+    .select("id, subscription_id, plan_current_period_end")
     .in("plan", ["creator", "pro"])
     .eq("is_admin", false)
     .lt("plan_current_period_end", new Date(now - 3600_000).toISOString())
@@ -111,48 +81,41 @@ async function reconcile() {
   for (const p of lapsed ?? []) {
     summary.plansChecked++;
     try {
-      if (p.razorpay_subscription_id) {
-        await syncSubscription(await fetchSubscription(p.razorpay_subscription_id));
+      if (p.subscription_id) {
+        const sub = await fetchAndSync(p.subscription_id);
+        await syncPlanPayments(sub, new Date(new Date(p.plan_current_period_end!).getTime() - 3 * 86_400_000));
       } else {
         // A plan granted by an admin without a subscription has simply run out.
         await admin.rpc("downgrade_to_free", { p_creator_id: p.id, p_status: "expired" });
       }
     } catch (e) {
       summary.errors++;
-      console.error(`[reconcile] plan ${p.id}:`, e);
+      console.error(`[reconcile] plan ${p.id}:`, (e as Error).message);
     }
   }
 
-  // 5. Lifetime payments whose confirmation never arrived.
-  const { data: lifetime } = await admin
-    .from("lifetime_purchases")
-    .select("razorpay_order_id")
-    .eq("status", "created")
-    .lt("created_at", new Date(now - 10 * 60_000).toISOString())
-    .gt("created_at", new Date(now - 3 * 86_400_000).toISOString())
+  // 4. Subscriptions started in the last 3 hours that aren't active yet (the
+  //    creator approved on PayPal but never came back).
+  const { data: started } = await admin
+    .from("profiles")
+    .select("subscription_id, pending_subscription_id")
+    .or("plan_status.eq.created,pending_subscription_id.not.is.null")
+    .gt("updated_at", new Date(now - 3 * 3600_000).toISOString())
     .limit(50);
-  for (const lp of lifetime ?? []) {
-    try {
-      const { items } = await razorpay().orders.fetchPayments(lp.razorpay_order_id);
-      const captured = (items as unknown as RazorpayPayment[]).find((p) => p.status === "captured");
-      if (captured && (await grantLifetime(lp.razorpay_order_id, captured.id, captured.amount))?.newly_granted) summary.recovered++;
-    } catch (e) {
-      summary.errors++;
-      console.error(`[reconcile] lifetime ${lp.razorpay_order_id}:`, e);
+  for (const p of started ?? []) {
+    for (const id of [p.pending_subscription_id, p.subscription_id]) {
+      if (!id) continue;
+      try {
+        const sub = await fetchAndSync(id);
+        if (sub.status === "ACTIVE" || sub.status === "APPROVED") await syncPlanPayments(sub, new Date(now - 86_400_000));
+      } catch (e) {
+        summary.errors++;
+        console.error(`[reconcile] subscription ${id}:`, (e as Error).message);
+      }
     }
   }
 
-  // 6. Creator payouts still queued or processing (missed RazorpayX webhooks).
-  try {
-    const payouts = await syncOpenPayouts();
-    summary.payoutsSynced = payouts.synced;
-    summary.errors += payouts.errors;
-  } catch (e) {
-    summary.errors++;
-    console.error("[reconcile] payouts:", e);
-  }
-
-  // 7. Instagram comments a webhook missed (AutoDM).
+  // 5. Instagram comments a webhook missed (AutoDM).
   if (env.autodmEnabled()) {
     try {
       const dm = await syncAllAccounts(20_000);
@@ -164,7 +127,7 @@ async function reconcile() {
     }
   }
 
-  // 8. Free trial ending soon or ended: one email each.
+  // 6. Free trial ending soon or ended: one email each.
   try {
     const t = await sendTrialEmails();
     summary.trialEmails = t.reminders + t.ended;
@@ -173,7 +136,7 @@ async function reconcile() {
     console.error("[reconcile] trial emails:", e);
   }
 
-  // 9. GST invoices: plan payments still without one (e.g. paid before our
+  // 7. Invoices: plan payments still without one (e.g. paid before our
   //    GSTIN was set), then any invoice not yet emailed.
   try {
     const { data: issued, error } = await admin.rpc("issue_missing_invoices", { p_limit: 100 });
@@ -185,7 +148,7 @@ async function reconcile() {
     console.error("[reconcile] invoices:", e);
   }
 
-  // 10. Email broadcasts still queued (e.g. held back by the daily cap).
+  // 8. Email broadcasts still queued (e.g. held back by the daily cap).
   try {
     summary.broadcastEmails = (await processBroadcasts(15_000)).sent;
   } catch (e) {
@@ -193,7 +156,7 @@ async function reconcile() {
     console.error("[reconcile] broadcasts:", e);
   }
 
-  // 11. Housekeeping: rate-limit windows older than a day are useless.
+  // 9. Housekeeping: rate-limit windows older than a day are useless.
   await admin.from("rate_limits").delete().lt("window_start", new Date(now - 86_400_000).toISOString());
 
   return summary;

@@ -11,17 +11,15 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabasePublishableKey: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   supabaseSecretKey: () => required("SUPABASE_SECRET_KEY"),
-  razorpayKeyId: () => required("NEXT_PUBLIC_RAZORPAY_KEY_ID"),
-  razorpayKeySecret: () => required("RAZORPAY_KEY_SECRET"),
-  razorpayWebhookSecret: () => required("RAZORPAY_WEBHOOK_SECRET"),
-  // Razorpay subscription plans (Dashboard > Subscriptions > Plans), one per tier and interval.
-  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
-    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
-  // RazorpayX (payouts) has its own API keys. Payouts are off until the account number is set.
-  razorpayxAccountNumber: () => process.env.RAZORPAYX_ACCOUNT_NUMBER || null,
-  razorpayxKeyId: () => required("RAZORPAYX_KEY_ID"),
-  razorpayxKeySecret: () => required("RAZORPAYX_KEY_SECRET"),
-  razorpayxWebhookSecret: () => required("RAZORPAYX_WEBHOOK_SECRET"),
+  // PayPal: store checkout and plan billing. "sandbox" until PAYPAL_ENV=live.
+  paypalEnv: (): "sandbox" | "live" => (process.env.PAYPAL_ENV === "live" ? "live" : "sandbox"),
+  paypalClientId: () => required("NEXT_PUBLIC_PAYPAL_CLIENT_ID"),
+  paypalClientSecret: () => required("PAYPAL_CLIENT_SECRET"),
+  paypalWebhookId: () => required("PAYPAL_WEBHOOK_ID"),
+  paypalEnabled: () => Boolean(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),
+  // PayPal subscription plans (scripts/create-paypal-plans.mjs), one per tier and interval.
+  paypalPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
+    required(`PAYPAL_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),

@@ -98,7 +98,7 @@ export function ProductCheckout({
         )}
         <div className={cx(open && "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain @3xl:block @3xl:overflow-visible")}>
           {children}
-          <p className="mt-4 hidden text-center text-[13px] text-muted @3xl:block">Payments secured by Razorpay · UPI, cards, netbanking</p>
+          <p className="mt-4 hidden text-center text-[13px] text-muted @3xl:block">Payments secured by PayPal · PayPal or card</p>
         </div>
       </div>
 

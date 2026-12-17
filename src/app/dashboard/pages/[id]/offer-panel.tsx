@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteOffer, deleteOfferFile, registerOfferFile, saveOffer } from "./offer-actions";
 import { Button, Field, FormMessage, inputClass, textareaClass, cx } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
-import { paiseToRupeesString } from "@/lib/money";
+import { currencySymbol, paiseToRupeesString } from "@/lib/money";
 import type { Offer, OfferFile } from "@/lib/types";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -80,7 +80,7 @@ function OfferFiles({ creatorId, pageId, offerId, files }: { creatorId: string; 
   );
 }
 
-export function OfferPanel({ creatorId, pageId, offer, files }: { creatorId: string; pageId: string; offer: Offer | null; files: OfferFile[] }) {
+export function OfferPanel({ creatorId, pageId, offer, files, currency }: { creatorId: string; pageId: string; offer: Offer | null; files: OfferFile[]; currency: string }) {
   const [state, action, pending] = useActionState(saveOffer, null);
   const [creating, setCreating] = useState(false);
   const [image, setImage] = useState(offer?.image_url ?? "");
@@ -152,10 +152,10 @@ export function OfferPanel({ creatorId, pageId, offer, files }: { creatorId: str
           </div>
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Offer price (₹)">
+          <Field label={`Offer price (${currencySymbol(currency)})`}>
             <input name="price" defaultValue={offer ? paiseToRupeesString(offer.price_paise) : ""} required inputMode="decimal" placeholder="149" className={inputClass} />
           </Field>
-          <Field label="Original price (₹, optional)" hint="Shown struck through.">
+          <Field label={`Original price (${currencySymbol(currency)}, optional)`} hint="Shown struck through.">
             <input name="compare_at" defaultValue={offer?.compare_at_paise ? paiseToRupeesString(offer.compare_at_paise) : ""} inputMode="decimal" placeholder="299" className={inputClass} />
           </Field>
         </div>

@@ -77,7 +77,7 @@ export default async function EditPage({ params }: PageProps<"/dashboard/pages/[
         </Panel>
         <Panel title="Additional offer">
           {hasProPlan(profile) ? (
-            <OfferPanel creatorId={profile.id} pageId={page.id} offer={offer ?? null} files={(offerFiles ?? []) as OfferFile[]} />
+            <OfferPanel creatorId={profile.id} pageId={page.id} currency={page.currency} offer={offer ?? null} files={(offerFiles ?? []) as OfferFile[]} />
           ) : (
             <UpgradeCard feature="offer" compact />
           )}

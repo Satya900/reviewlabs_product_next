@@ -20,7 +20,7 @@ const SUGGESTIONS = [
   },
   {
     question: "What payment methods are accepted?",
-    answer: "UPI, debit and credit cards, and netbanking, processed securely by Razorpay.",
+    answer: "PayPal, or a debit or credit card through PayPal. You don't need a PayPal account to pay by card.",
   },
   {
     question: "Can I get a refund?",

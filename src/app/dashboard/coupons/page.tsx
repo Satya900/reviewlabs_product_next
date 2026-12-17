@@ -1,6 +1,6 @@
 import { requirePlan } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { Badge, EmptyState, PageTitle, Panel, tableClass } from "@/components/ui";
 import type { Coupon } from "@/lib/coupons";
 import { CouponActions, CouponForm } from "./coupon-forms";
@@ -37,9 +37,9 @@ export default async function CouponsPage() {
 
   return (
     <>
-      <PageTitle sub="Buyers enter the code at checkout. Discounts come off the price before Razorpay charges them.">Coupons</PageTitle>
+      <PageTitle sub="Buyers enter the code at checkout. Discounts come off the price before PayPal charges them.">Coupons</PageTitle>
       <Panel title="New coupon">
-        <CouponForm pages={pages ?? []} />
+        <CouponForm pages={pages ?? []} currency={profile.store_currency} />
       </Panel>
       {!coupons?.length ? (
         <EmptyState>No coupons yet. Create one above for your next launch.</EmptyState>
@@ -63,7 +63,7 @@ export default async function CouponsPage() {
                 return (
                   <tr key={c.id}>
                     <td className={`${tableClass.td} num`}>{c.code}</td>
-                    <td className={tableClass.td}>{c.discount_type === "percent" ? `${c.value}% off` : `${formatPaise(c.value)} off`}</td>
+                    <td className={tableClass.td}>{c.discount_type === "percent" ? `${c.value}% off` : `${formatMoney(c.value, profile.store_currency)} off`}</td>
                     <td className={tableClass.td}>{c.page_id ? pageTitle.get(c.page_id) ?? "Archived page" : "All your pages"}</td>
                     <td className={tableClass.td}>{c.used_count}{c.max_uses !== null ? ` of ${c.max_uses}` : ""}</td>
                     <td className={`${tableClass.td} whitespace-nowrap`}>{c.expires_at ? dateFmt.format(new Date(c.expires_at)) : "Never"}</td>

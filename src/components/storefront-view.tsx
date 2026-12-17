@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/logo-mark";
 import { cx } from "@/components/ui";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { SOCIALS, socialHref, type SocialKey } from "@/lib/storefront";
 
 // A product page, or a lead magnet (isFree, links to /l/slug).
-export type StorefrontProduct = { id: string; href: string; title: string; amountPaise: number; isFree: boolean; cover: string | null };
+export type StorefrontProduct = { id: string; href: string; title: string; amountPaise: number; currency?: string; isFree: boolean; cover: string | null };
 export type StorefrontData = {
   name: string;
   handle: string;
@@ -54,7 +54,7 @@ function Price({ p }: { p: StorefrontProduct }) {
   return p.isFree ? (
     <span className="rounded-full bg-[#e6f7ef] px-2.5 py-1 text-[12px] font-semibold text-up">Free</span>
   ) : (
-    <span className="num text-[15px] font-semibold">{formatPaise(p.amountPaise).replace(".00", "")}</span>
+    <span className="num text-[15px] font-semibold">{formatMoney(p.amountPaise, p.currency).replace(".00", "")}</span>
   );
 }
 

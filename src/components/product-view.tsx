@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatPaise } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { TestimonialsGrid, type TestimonialCard } from "@/components/testimonials-grid";
 import { FaqAccordion, type FaqItem } from "@/components/faq-accordion";
 import { PagePolicies } from "@/components/page-policies";
@@ -8,6 +8,8 @@ import { ProductCheckout } from "@/components/product-checkout";
 export type ProductViewData = {
   title: string;
   amountPaise: number;
+  // The store's currency (USD; older orders and pages may be INR).
+  currency?: string;
   compareAtPaise?: number | null;
   coverImageUrl: string | null;
   // Already sanitised HTML. Falls back to plain text for old pages.
@@ -53,10 +55,10 @@ export function ProductView({ data, checkout, buttonLabel, preview }: { data: Pr
             </div>
             <h1 className="display mt-4 text-[34px] @lg:text-[44px]">{data.title || "Untitled product"}</h1>
             <p className="mt-3 flex flex-wrap items-baseline gap-x-3">
-              <span className="num text-[28px]">{formatPaise(data.amountPaise)}</span>
+              <span className="num text-[28px]">{formatMoney(data.amountPaise, data.currency)}</span>
               {data.compareAtPaise && data.compareAtPaise > data.amountPaise && (
                 <>
-                  <s className="num text-[18px] text-muted">{formatPaise(data.compareAtPaise)}</s>
+                  <s className="num text-[18px] text-muted">{formatMoney(data.compareAtPaise, data.currency)}</s>
                   <span className="rounded-full bg-up/15 px-2.5 py-0.5 text-[13px] font-semibold text-up">
                     {Math.round((1 - data.amountPaise / data.compareAtPaise) * 100)}% off
                   </span>
@@ -106,8 +108,8 @@ export function ProductView({ data, checkout, buttonLabel, preview }: { data: Pr
         </section>
         <aside className="@3xl:sticky @3xl:top-6 @3xl:self-start">
           <ProductCheckout
-            priceLabel={formatPaise(data.amountPaise)}
-            compareLabel={data.compareAtPaise && data.compareAtPaise > data.amountPaise ? formatPaise(data.compareAtPaise) : null}
+            priceLabel={formatMoney(data.amountPaise, data.currency)}
+            compareLabel={data.compareAtPaise && data.compareAtPaise > data.amountPaise ? formatMoney(data.compareAtPaise, data.currency) : null}
             buttonLabel={buttonLabel} preview={preview}>
             {checkout}
           </ProductCheckout>

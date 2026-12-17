@@ -1,9 +1,11 @@
 import { requirePlan } from "@/lib/auth";
 import { PageTitle, Panel } from "@/components/ui";
-import { BankAccountSettings, ProfileForm } from "./forms";
+import { PayPalConnect } from "@/components/paypal-connect";
+import { ProfileForm } from "./forms";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
   const profile = await requirePlan();
+  const { paypal } = await searchParams;
 
   return (
     <>
@@ -12,11 +14,13 @@ export default async function SettingsPage() {
         <Panel title="Profile">
           <ProfileForm profile={profile} />
         </Panel>
-        <Panel title="Bank account for payouts">
+        <Panel title="Get paid with PayPal">
           <p className="mb-5 text-[14px] text-body">
-            When you request a payout from Earnings, we send it to this account. You need to add it, with a cancelled cheque, before you can request a payout.
+            Buyers pay with PayPal or a card, and the money goes straight to this PayPal account. Refunds are made from your PayPal too. Your pages take orders once it&apos;s connected.
           </p>
-          <BankAccountSettings profile={profile} />
+          <div id="paypal">
+            <PayPalConnect email={profile.paypal_email} connectedAt={profile.paypal_connected_at} status={typeof paypal === "string" ? paypal : undefined} />
+          </div>
         </Panel>
       </div>
     </>

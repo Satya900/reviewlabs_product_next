@@ -20,7 +20,7 @@ export type CouponResult =
   | { ok: true; coupon: Coupon; discountPaise: number; finalPaise: number }
   | { ok: false; error: string };
 
-// Razorpay's minimum charge is ₹1.
+// The smallest charge we take: $1.
 const MIN_CHARGE_PAISE = 100;
 
 export function normalizeCode(code: string) {
