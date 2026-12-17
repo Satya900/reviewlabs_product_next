@@ -14,6 +14,12 @@
 	"placement": { "mode": "smart" },
 	// Resizes and re-encodes imported images (src/lib/media-copy.ts).
 	"images": { "binding": "IMAGES" },
+	// Pull-request previews (`wrangler preview`, run by Workers Builds for
+	// branches other than main) need their own bindings and placement.
+	"previews": {
+		"images": { "binding": "IMAGES" },
+		"placement": { "mode": "smart" }
+	},
 	"observability": { "enabled": true },
 	// Serves reviewlabs.space (the zone is on this Cloudflare account). No www.
 	"routes": [{ "pattern": "reviewlabs.space", "custom_domain": true }],
