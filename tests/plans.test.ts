@@ -76,3 +76,11 @@ test("upgrade quote: prorated difference in whole dollars, at least $1", async (
   assert.equal(upgradeQuote("month", new Date(now + 40 * day), now).paise, 2000); // capped at a full period
   assert.equal(upgradeQuote("year", new Date(now + 73 * day), now).paise, 4000); // ($290-$90) × 73/365 = $40
 });
+
+test("upgrade quote: free while the Creator plan hasn't been charged (trial)", async () => {
+  const { upgradeQuote, inUnpaidTrial } = await import("../src/lib/plans.ts");
+  assert.deepEqual(upgradeQuote("year", new Date(now + 7 * day), now, true), { paise: 0, daysLeft: 7 });
+  assert.equal(inUnpaidTrial({ trial_ends_at: new Date(now + day).toISOString() }, now), true);
+  assert.equal(inUnpaidTrial({ trial_ends_at: new Date(now - day).toISOString() }, now), false);
+  assert.equal(inUnpaidTrial({ trial_ends_at: null }, now), false);
+});

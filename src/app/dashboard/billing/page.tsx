@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/money";
-import { canUpgradeInOneClick, creatorFeatures, currentTier, isNewAccount, upgradeQuote, GATEWAY_FEE_LABEL, planName, platformFeePercent, priceLabel, proFeatures, trialDaysLeft, yearlySaving, type Tier } from "@/lib/plans";
+import { canUpgradeInOneClick, creatorFeatures, currentTier, inUnpaidTrial, isNewAccount, upgradeQuote, GATEWAY_FEE_LABEL, planName, platformFeePercent, priceLabel, proFeatures, trialDaysLeft, yearlySaving, type Tier } from "@/lib/plans";
 import { Notice, PageTitle, Panel, tableClass } from "@/components/ui";
 import { CheckList } from "@/components/marketing";
 import { BillingDetailsForm, CancelButton, PlanPicker, UpgradeButton, type PlanCard } from "./billing-client";
@@ -46,7 +46,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
   const paid = tier === "creator" || tier === "pro";
   const customFee = platformFeePercent(profile);
   const canUpgrade = tier === "creator" && canUpgradeInOneClick(profile);
-  const quote = canUpgrade && profile.plan_current_period_end ? upgradeQuote(profile.plan_interval === "year" ? "year" : "month", new Date(profile.plan_current_period_end)) : null;
+  const quote = canUpgrade && profile.plan_current_period_end ? upgradeQuote(profile.plan_interval === "year" ? "year" : "month", new Date(profile.plan_current_period_end), undefined, inUnpaidTrial(profile)) : null;
 
   return (
     <>
@@ -85,10 +85,17 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
               <span className="inline-flex rounded-full bg-primary px-3 py-1 text-[12px] font-semibold">Upgrade to Pro</span>
               <p className="text-[22px] font-semibold">AutoDM, coupons, the add-on offer, advanced analytics and no badge.</p>
               <p className="max-w-xl text-[15px] text-on-dark-soft">
-                Pay <b className="text-white">{formatMoney(quote.paise, "USD")}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period. From {periodEnd} you pay {priceLabel("pro", profile.plan_interval === "year" ? "year" : "month")} a {profile.plan_interval === "year" ? "year" : "month"} instead of {priceLabel("creator", profile.plan_interval === "year" ? "year" : "month")}. Pro turns on straight away.
+                {quote.paise ? (
+                  <>
+                    Pay <b className="text-white">{formatMoney(quote.paise, "USD")}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period.{" "}
+                  </>
+                ) : (
+                  <>Nothing to pay now: you&apos;re still in your free trial. </>
+                )}
+                From {periodEnd} you pay {priceLabel("pro", profile.plan_interval === "year" ? "year" : "month")} a {profile.plan_interval === "year" ? "year" : "month"} instead of {priceLabel("creator", profile.plan_interval === "year" ? "year" : "month")}. Pro turns on straight away.
               </p>
             </div>
-            <UpgradeButton label={`Upgrade for ${formatMoney(quote.paise, "USD")}`} />
+            <UpgradeButton label={quote.paise ? `Upgrade for ${formatMoney(quote.paise, "USD")}` : "Upgrade to Pro"} />
           </div>
         </section>
       )}
