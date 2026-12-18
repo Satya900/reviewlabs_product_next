@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { billingReturnUrl } from "@/lib/billing";
 import { cancelSubscription as cancelPayPalSubscription, createSubscription, getSubscription } from "@/lib/paypal";
-import { canUpgradeInOneClick, currentTier, planName, upgradeQuote, type Interval, type Tier } from "@/lib/plans";
+import { canUpgradeInOneClick, currentTier, inUnpaidTrial, planName, upgradeQuote, type Interval, type Tier } from "@/lib/plans";
 import { isValidGstin, stateName } from "@/lib/gst";
 import { isCountryCode } from "@/lib/countries";
 
@@ -113,7 +113,9 @@ export async function startUpgrade(): Promise<UpgradeResult> {
     if (current.status !== "ACTIVE" || !renews) return { error: "Your Creator plan isn't active right now. Please try again later or write to us." };
     // A renewal minutes away is about to charge anyway.
     if (renews.getTime() - Date.now() < 30 * 60_000) return { error: "Your Creator plan renews in the next few minutes. Please try again in an hour." };
-    const quote = upgradeQuote(interval, renews);
+    // Nothing charged on the Creator plan yet (subscribed during the trial):
+    // switch to Pro for free; Pro's first charge is on the same date.
+    const quote = upgradeQuote(interval, renews, Date.now(), !current.billing_info?.last_payment && inUnpaidTrial(profile));
 
     // A previous upgrade the creator didn't finish: drop it first.
     if (profile.pending_subscription_id) await cancelPayPalSubscription(profile.pending_subscription_id, "Upgrade not completed").catch(() => null);
@@ -121,7 +123,7 @@ export async function startUpgrade(): Promise<UpgradeResult> {
       planId: env.paypalPlanId("pro", interval),
       creatorId: profile.id,
       startTime: renews,
-      setupFee: { minor: quote.paise, currency: "USD" },
+      setupFee: quote.paise ? { minor: quote.paise, currency: "USD" } : undefined,
       returnUrl: billingReturnUrl(),
       cancelUrl: cancelUrl(),
       email: profile.email,
