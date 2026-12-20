@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { env } from "@/lib/env";
 import { emailInvoicesSoon } from "@/lib/invoices";
 import { PLAN_PRICES_INR } from "@/lib/plans";
 import { cancelSubscription, getSubscription, noteValue, subscriptionPayments, type RazorpaySubscription } from "@/lib/razorpay";
@@ -45,6 +46,7 @@ export async function recordRazorpayPlanPayment(sub: RazorpaySubscription, payme
       amount_paise: payment.amount,
       currency: "INR",
       status: payment.status,
+      test: env.razorpayKeyId().startsWith("rzp_test_"), // no GST invoice for test-mode money
       period_end: toIso(sub.current_end ?? sub.start_at),
       description:
         noteValue(sub, "upgrade") === "yes" && !regular
