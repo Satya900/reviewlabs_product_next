@@ -1,36 +1,83 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { cancelSubscription, saveBillingDetails, startSubscription, startUpgrade } from "./actions";
+import { useRouter } from "next/navigation";
+import { cancelSubscription, saveBillingDetails, setResidenceCountry, startSubscription, startUpgrade, type RazorpayCheckout } from "./actions";
 import { Button, Field, FormMessage, cx, inputClass, textareaClass } from "@/components/ui";
 import { GST_STATES } from "@/lib/gst";
 import { COUNTRIES } from "@/lib/countries";
-import type { Interval, Tier } from "@/lib/plans";
+import type { Interval, PlanProvider, Tier } from "@/lib/plans";
 
-// Off to PayPal to approve the subscription; PayPal brings the creator back to
-// /api/billing/return, which turns the plan on.
-function usePayPalRedirect(start: () => Promise<{ error?: string; approveUrl?: string }>) {
+type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void };
+
+function loadRazorpay(): Promise<boolean> {
+  const w = window as unknown as { Razorpay?: unknown };
+  if (w.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
+// Starts a plan payment. Outside India it's off to PayPal to approve it (PayPal
+// brings the creator back to /api/billing/return). In India, Razorpay Checkout
+// opens here for UPI AutoPay or a card mandate, then /api/billing/verify-razorpay
+// turns the plan on.
+function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: string; razorpay?: RazorpayCheckout }>, describe: string) {
+  const router = useRouter();
   const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const fail = (error: string) => {
+    setState({ error });
+    setBusy(false);
+  };
   async function go() {
     setBusy(true);
     setState(null);
-    const res: { error?: string; approveUrl?: string } = await start().catch(() => ({ error: "Something went wrong. Please try again." }));
-    if (res.error || !res.approveUrl) {
-      setState({ error: res.error ?? "Something went wrong" });
-      setBusy(false);
-      return;
-    }
-    window.location.assign(res.approveUrl);
+    const [res, ready] = await Promise.all([
+      start().catch(() => ({ error: "Something went wrong. Please try again." }) as { error: string; approveUrl?: string; razorpay?: RazorpayCheckout }),
+      loadRazorpay(),
+    ]);
+    if (res.error) return fail(res.error);
+    if (res.approveUrl) return window.location.assign(res.approveUrl);
+    const rz = res.razorpay;
+    const RZP = (window as unknown as { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance }).Razorpay;
+    if (!rz) return fail("Something went wrong");
+    if (!ready || !RZP) return fail("Could not load the payment window. Check your connection and try again.");
+    const rzp = new RZP({
+      key: rz.keyId,
+      subscription_id: rz.subscriptionId,
+      name: "Reviewlabs",
+      description: describe,
+      prefill: { name: rz.name, email: rz.email, contact: rz.phone },
+      theme: { color: "#0052ff" },
+      handler: async (response: Record<string, string>) => {
+        setState({ ok: "Done. Turning on your plan…" });
+        await fetch("/api/billing/verify-razorpay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(response) }).catch(() => null);
+        router.refresh();
+        setBusy(false);
+      },
+      modal: { ondismiss: () => setBusy(false) },
+    });
+    rzp.on("payment.failed", (r) => setState({ error: r.error?.description ?? "Payment failed. You can try again." }));
+    rzp.open();
   }
   return { state, busy, go };
 }
 
-function SubscribeButton({ tier, interval, label, variant }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary" }) {
-  const { state, busy, go } = usePayPalRedirect(() => startSubscription(tier, interval));
+const opening = (provider: PlanProvider) => (provider === "razorpay" ? "Opening payment" : "Opening PayPal");
+
+function SubscribeButton({ tier, interval, label, variant, provider }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary"; provider: PlanProvider }) {
+  const { state, busy, go } = usePlanCheckout(
+    () => startSubscription(tier, interval),
+    `${tier === "pro" ? "Pro" : "Creator"}, ${interval === "year" ? "yearly" : "monthly"}. Cancel any time.`,
+  );
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? "Opening PayPal" : label}</Button>
+      <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? opening(provider) : label}</Button>
       <FormMessage state={state} />
     </div>
   );
@@ -61,7 +108,7 @@ export function CancelButton({ planLabel }: { planLabel: string }) {
 export type PlanCard = { tier: Tier; prices: Record<Interval, string>; saving: string; features: string[] };
 
 // Creator and Pro side by side, with one monthly / yearly switch for both.
-export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boolean }) {
+export function PlanPicker({ plans, inTrial, provider }: { plans: PlanCard[]; inTrial: boolean; provider: PlanProvider }) {
   const [interval, setInterval] = useState<Interval>("year");
   return (
     <div className="space-y-6">
@@ -106,20 +153,22 @@ export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boo
                     </li>
                   ))}
                 </ul>
-                <SubscribeButton key={interval} tier={p.tier} interval={interval} variant={pro ? "hero" : "secondary"} label={`Choose ${pro ? "Pro" : "Creator"}`} />
+                <SubscribeButton key={interval} tier={p.tier} interval={interval} variant={pro ? "hero" : "secondary"} label={`Choose ${pro ? "Pro" : "Creator"}`} provider={provider} />
               </div>
             </section>
           );
         })}
       </div>
       <p className="text-center text-[13px] text-muted">
-        Billed through PayPal (PayPal balance or card). {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
+        {provider === "razorpay" ? "Billed in rupees through Razorpay (UPI AutoPay or card), GST included." : "Billed through PayPal (PayPal balance or card)."}{" "}
+        {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
       </p>
     </div>
   );
 }
 
-export type BillingDetails = { name: string; country: string; gstin: string; stateCode: string; address: string };
+// countryLocked: the country of residence, set at signup, decides it.
+export type BillingDetails = { name: string; country: string; countryLocked: boolean; gstin: string; stateCode: string; address: string };
 
 // Details printed on invoices. Creators in India also give their state and,
 // optionally, a GSTIN (which sets the state).
@@ -138,11 +187,15 @@ export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
       <Field label="Name on invoice" hint="Your name or your business's legal name.">
         <input name="billing_name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} className={inputClass} />
       </Field>
-      <Field label="Country">
-        <select name="billing_country" value={country} onChange={(e) => setCountry(e.target.value)} required className={inputClass}>
-          <option value="">Choose your country</option>
-          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-        </select>
+      <Field label="Country" hint={initial.countryLocked ? "Your country of residence. Write to us if it's wrong." : undefined}>
+        {initial.countryLocked ? (
+          <input readOnly value={COUNTRIES.find((c) => c.code === country)?.name ?? country} className={cx(inputClass, "bg-surface-soft")} />
+        ) : (
+          <select name="billing_country" value={country} onChange={(e) => setCountry(e.target.value)} required className={inputClass}>
+            <option value="">Choose your country</option>
+            {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </select>
+        )}
       </Field>
       {india && (
         <>
@@ -174,12 +227,29 @@ export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
 
 // Creator → Pro in one click: pay the prorated difference now, Pro renews on
 // the same date Creator would have.
-export function UpgradeButton({ label }: { label: string }) {
-  const { state, busy, go } = usePayPalRedirect(startUpgrade);
+export function UpgradeButton({ label, provider }: { label: string; provider: PlanProvider }) {
+  const { state, busy, go } = usePlanCheckout(startUpgrade, "Upgrade to Pro. Pro renews on your current billing date.");
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? "Opening PayPal" : label}</Button>
+      <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? opening(provider) : label}</Button>
       <FormMessage state={state} />
     </div>
+  );
+}
+
+// Set-once country of residence, for accounts made before signup asked for it.
+export function ResidenceForm() {
+  const [state, action, pending] = useActionState(setResidenceCountry, null);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <Field label="Country of residence">
+        <select name="country" required defaultValue="" className={inputClass}>
+          <option value="">Choose your country</option>
+          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+        </select>
+      </Field>
+      <Button loading={pending} type="submit" disabled={pending}>{pending ? "Saving" : "Save"}</Button>
+      <FormMessage state={state} />
+    </form>
   );
 }

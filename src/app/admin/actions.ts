@@ -8,6 +8,7 @@ import { sendVerificationEmail } from "@/lib/email-verification";
 import { isValidGstin } from "@/lib/gst";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { isCountryCode } from "@/lib/countries";
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -32,6 +33,19 @@ export async function grantCreatorPlan(_prev: ActionState, formData: FormData): 
   return { ok: `${parsed.data.tier === "pro" ? "Pro" : "Creator"} plan active until ${until.slice(0, 10)}` };
 }
 
+
+// Country of residence: decides Razorpay (India) or PayPal for their plan.
+// Changing it doesn't move an existing subscription; that stays where it is.
+export async function setCreatorCountry(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const creatorId = String(formData.get("creator_id") ?? "");
+  const country = String(formData.get("country") ?? "").toUpperCase();
+  if (!z.uuid().safeParse(creatorId).success || !isCountryCode(country)) return { error: "Choose a country" };
+  const { error } = await createAdminClient().from("profiles").update({ residence_country: country, billing_country: country }).eq("id", creatorId);
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/creators/${creatorId}`);
+  return { ok: "Saved" };
+}
 
 export async function revokeCreatorPlan(creatorId: string): Promise<ActionState> {
   await requireAdmin();

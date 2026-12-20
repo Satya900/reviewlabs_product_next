@@ -38,7 +38,7 @@ export default function Pricing() {
       <PageHero
         kicker="Pricing"
         title="0% platform fee. Keep what you sell."
-        sub="Two simple plans in US dollars, and we never take a cut of your sales. Buyers pay your PayPal directly; PayPal charges its own fee there."
+        sub="Two simple plans in US dollars (in rupees if you live in India), and we never take a cut of your sales. Buyers pay your PayPal directly; PayPal charges its own fee there."
       />
 
       <Section className="pt-4 md:pt-8">
@@ -151,6 +151,7 @@ export default function Pricing() {
               { q: "Do you take a cut of my sales?", a: "No. The platform fee is 0% on both plans. Buyers pay your PayPal directly, and PayPal takes its own fee there, as it does for any PayPal payment." },
               { q: "What's the difference between Creator and Pro?", a: "Creator has everything you need to sell: unlimited products and lead magnets, your storefront, checkout, instant delivery, a sales dashboard and order exports. Pro adds the tools that grow sales: AutoDM (comment a keyword, get the link by DM), coupons, an add-on offer at checkout, advanced analytics with conversion and traffic sources, and no \"Made with Reviewlabs\" badge." },
               { q: "What currency are plans in?", a: `US dollars: ${priceLabel("creator", "month")} a month or ${priceLabel("creator", "year")} a year for Creator, and ${priceLabel("pro", "month")} a month or ${priceLabel("pro", "year")} a year for Pro, billed through PayPal. If your PayPal pays in another currency, PayPal converts it.` },
+              { q: "I live in India. How do I pay?", a: `In rupees, through Razorpay with UPI AutoPay or a card: ${priceLabel("creator", "month", "INR")} a month or ${priceLabel("creator", "year", "INR")} a year for Creator, and ${priceLabel("pro", "month", "INR")} a month or ${priceLabel("pro", "year", "INR")} a year for Pro, GST included, with a GST invoice. PayPal can't take payments within India, so we use the country you choose when you sign up.` },
               { q: "Monthly or yearly?", a: `Yearly costs the same as 10 months, so you get 2 months free: ${yearlySaving("creator")} saved on Creator and ${yearlySaving("pro")} on Pro. Both renew automatically through PayPal and can be cancelled from Plan and billing.` },
               { q: "When do I get paid?", a: "Right away. Each buyer pays your PayPal account directly, so the money goes to your PayPal as soon as they pay and there are no payouts to request. PayPal sometimes holds payments to new PayPal accounts for a while; that's between you and PayPal." },
               { q: "What happens if I cancel?", a: "You keep your plan until the end of the period you paid for. After that your store goes offline until you subscribe again. Nothing is deleted." },
