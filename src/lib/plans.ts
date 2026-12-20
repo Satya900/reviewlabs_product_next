@@ -83,14 +83,21 @@ export function canUpgradeInOneClick(p: { plan: string; plan_status: string; pla
   return p.plan_interval === "month" || p.plan_interval === "year";
 }
 
+// Subscribed during the trial: billing starts when the trial ends, so nothing
+// has been charged yet.
+export function inUnpaidTrial(p: { trial_ends_at?: string | null }, now = Date.now()): boolean {
+  return !!p.trial_ends_at && new Date(p.trial_ends_at).getTime() > now;
+}
+
 // Creator → Pro mid-period: pay the price difference for the days left, in
 // whole dollars (at least $1). Pro then renews at full price on the same date
-// Creator would have, so the billing date never moves.
-export function upgradeQuote(interval: Interval, periodEnd: Date, now = Date.now()): { paise: number; daysLeft: number } {
+// Creator would have, so the billing date never moves. Free while the Creator
+// plan hasn't been charged yet (still in the trial).
+export function upgradeQuote(interval: Interval, periodEnd: Date, now = Date.now(), unpaid = false): { paise: number; daysLeft: number } {
   const periodMs = (interval === "year" ? 365 : 30) * 86_400_000;
   const left = Math.min(Math.max(periodEnd.getTime() - now, 0), periodMs);
   const diff = PLAN_PRICES.pro[interval] - PLAN_PRICES.creator[interval];
-  const paise = Math.max(100, Math.ceil((diff * left) / periodMs / 100) * 100);
+  const paise = unpaid ? 0 : Math.max(100, Math.ceil((diff * left) / periodMs / 100) * 100);
   return { paise, daysLeft: Math.ceil(left / 86_400_000) };
 }
 
