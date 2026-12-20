@@ -4,6 +4,8 @@ import { recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
 import { captureOrder, completedCapture, getOrder } from "@/lib/paypal";
 import { isAuthorizedCron } from "@/lib/cron";
 import { fetchAndSync, syncPlanPayments } from "@/lib/billing";
+import { reconcileRazorpaySubscription } from "@/lib/billing-razorpay";
+import { subscriptionProvider } from "@/lib/plans";
 import { syncAllAccounts } from "@/lib/autodm-runner";
 import { sendTrialEmails } from "@/lib/trial-emails";
 import { sendInvoiceEmails } from "@/lib/invoices";
@@ -70,7 +72,7 @@ async function reconcile() {
   }
 
   // 3. Paid plans past their paid period (missed renewal or cancel webhook):
-  //    ask PayPal for the real state and any renewal payment it took.
+  //    ask PayPal or Razorpay for the real state and any renewal payment it took.
   const { data: lapsed } = await admin
     .from("profiles")
     .select("id, subscription_id, plan_current_period_end")
@@ -81,7 +83,9 @@ async function reconcile() {
   for (const p of lapsed ?? []) {
     summary.plansChecked++;
     try {
-      if (p.subscription_id) {
+      if (p.subscription_id && subscriptionProvider(p.subscription_id) === "razorpay") {
+        await reconcileRazorpaySubscription(p.subscription_id);
+      } else if (p.subscription_id) {
         const sub = await fetchAndSync(p.subscription_id);
         await syncPlanPayments(sub, new Date(new Date(p.plan_current_period_end!).getTime() - 3 * 86_400_000));
       } else {
@@ -95,7 +99,7 @@ async function reconcile() {
   }
 
   // 4. Subscriptions started in the last 3 hours that aren't active yet (the
-  //    creator approved on PayPal but never came back).
+  //    creator approved on PayPal, or in Razorpay Checkout, but never came back).
   const { data: started } = await admin
     .from("profiles")
     .select("subscription_id, pending_subscription_id")
@@ -106,6 +110,10 @@ async function reconcile() {
     for (const id of [p.pending_subscription_id, p.subscription_id]) {
       if (!id) continue;
       try {
+        if (subscriptionProvider(id) === "razorpay") {
+          await reconcileRazorpaySubscription(id);
+          continue;
+        }
         const sub = await fetchAndSync(id);
         if (sub.status === "ACTIVE" || sub.status === "APPROVED") await syncPlanPayments(sub, new Date(now - 86_400_000));
       } catch (e) {

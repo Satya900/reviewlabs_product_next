@@ -2,19 +2,38 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/money";
-import { canUpgradeInOneClick, creatorFeatures, currentTier, inUnpaidTrial, isNewAccount, upgradeQuote, GATEWAY_FEE_LABEL, planName, platformFeePercent, priceLabel, proFeatures, trialDaysLeft, yearlySaving, type Tier } from "@/lib/plans";
+import {
+  canUpgradeInOneClick,
+  creatorFeatures,
+  currentTier,
+  inUnpaidTrial,
+  isNewAccount,
+  upgradeQuote,
+  GATEWAY_FEE_LABEL,
+
+  planName,
+  planProvider,
+  platformFeePercent,
+  priceLabel,
+  proFeatures,
+  subscriptionProvider,
+  trialDaysLeft,
+  yearlySaving,
+  type PlanCurrency,
+  type Tier,
+} from "@/lib/plans";
 import { Notice, PageTitle, Panel, tableClass } from "@/components/ui";
 import { CheckList } from "@/components/marketing";
-import { BillingDetailsForm, CancelButton, PlanPicker, UpgradeButton, type PlanCard } from "./billing-client";
+import { BillingDetailsForm, CancelButton, PlanPicker, ResidenceForm, UpgradeButton, type PlanCard } from "./billing-client";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 export const metadata = { title: "Plan and billing" };
 
-const card = (tier: Tier): PlanCard => ({
+const card = (tier: Tier, currency: PlanCurrency): PlanCard => ({
   tier,
-  prices: { month: priceLabel(tier, "month"), year: priceLabel(tier, "year") },
-  saving: yearlySaving(tier),
+  prices: { month: priceLabel(tier, "month", currency), year: priceLabel(tier, "year", currency) },
+  saving: yearlySaving(tier, currency),
   features: tier === "pro" ? proFeatures : creatorFeatures,
 });
 
@@ -46,14 +65,27 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
   const paid = tier === "creator" || tier === "pro";
   const customFee = platformFeePercent(profile);
   const canUpgrade = tier === "creator" && canUpgradeInOneClick(profile);
-  const quote = canUpgrade && profile.plan_current_period_end ? upgradeQuote(profile.plan_interval === "year" ? "year" : "month", new Date(profile.plan_current_period_end), undefined, inUnpaidTrial(profile)) : null;
+  // An existing subscription stays with the provider it was made with.
+  const provider = profile.subscription_id && paid ? subscriptionProvider(profile.subscription_id) : planProvider(profile);
+  const currency: PlanCurrency = provider === "razorpay" ? "INR" : "USD";
+  const interval = profile.plan_interval === "year" ? "year" : "month";
+  const quote =
+    canUpgrade && profile.plan_current_period_end
+      ? upgradeQuote(interval, new Date(profile.plan_current_period_end), undefined, inUnpaidTrial(profile), currency)
+      : null;
 
   return (
     <>
-      <PageTitle sub={`Prices in US dollars, billed through PayPal. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
+      <PageTitle sub={`${provider === "razorpay" ? "Prices in rupees, GST included, billed through Razorpay" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
         Plan and billing
       </PageTitle>
       {returned && <Notice tone={returned.tone}>{returned.text}</Notice>}
+      {!profile.residence_country && !profile.is_admin && (
+        <Panel title="Which country do you live in?">
+          <p className="mb-4 text-[14px] text-body">It decides how you pay for your plan: in rupees through Razorpay in India, in US dollars through PayPal everywhere else. You can set it once.</p>
+          <ResidenceForm />
+        </Panel>
+      )}
 
       {profile.is_admin && <Notice>Admin accounts have every feature without a subscription.</Notice>}
       {tier === "trial" && (
@@ -71,7 +103,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
         </Notice>
       )}
       {profile.plan_status === "past_due" && (
-        <Notice tone="warn">Your last renewal didn&apos;t go through. Update your payment method in your PayPal account (Settings, Payments, Automatic payments), then write to us and we&apos;ll restart billing.</Notice>
+        <Notice tone="warn">Your last renewal didn&apos;t go through. {provider === "razorpay" ? "Check your UPI AutoPay or card mandate in your UPI app or bank" : "Update your payment method in your PayPal account (Settings, Payments, Automatic payments)"}, then write to us and we&apos;ll restart billing.</Notice>
       )}
       {profile.plan_status === "cancelling" && periodEnd && (
         <Notice tone="warn">Your plan is cancelled and ends on {periodEnd}. After that your store goes offline until you subscribe again.</Notice>
@@ -87,15 +119,15 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
               <p className="max-w-xl text-[15px] text-on-dark-soft">
                 {quote.paise ? (
                   <>
-                    Pay <b className="text-white">{formatMoney(quote.paise, "USD")}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period.{" "}
+                    Pay <b className="text-white">{formatMoney(quote.paise, currency)}</b> now for the {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"} left in this period.{" "}
                   </>
                 ) : (
                   <>Nothing to pay now: you&apos;re still in your free trial. </>
                 )}
-                From {periodEnd} you pay {priceLabel("pro", profile.plan_interval === "year" ? "year" : "month")} a {profile.plan_interval === "year" ? "year" : "month"} instead of {priceLabel("creator", profile.plan_interval === "year" ? "year" : "month")}. Pro turns on straight away.
+                From {periodEnd} you pay {priceLabel("pro", interval, currency)} a {interval} instead of {priceLabel("creator", interval, currency)}. Pro turns on straight away.
               </p>
             </div>
-            <UpgradeButton label={quote.paise ? `Upgrade for ${formatMoney(quote.paise, "USD")}` : "Upgrade to Pro"} />
+            <UpgradeButton provider={provider} label={quote.paise ? `Upgrade for ${formatMoney(quote.paise, currency)}` : "Upgrade to Pro"} />
           </div>
         </section>
       )}
@@ -111,8 +143,8 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
             <p className="mt-2 text-[14px] text-body">Want AutoDM, coupons, the add-on offer and advanced analytics? <a href={`mailto:satyabrata@veyrnlabs.com?subject=Switch%20to%20Pro`} className="link">Write to us</a> and we&apos;ll move you to Pro.</p>
           )}
         </Panel>
-      ) : !profile.is_admin ? (
-        <PlanPicker plans={[card("creator"), card("pro")]} inTrial={tier === "trial"} />
+      ) : !profile.is_admin && profile.residence_country ? (
+        <PlanPicker plans={[card("creator", currency), card("pro", currency)]} inTrial={tier === "trial"} provider={provider} />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-hairline bg-canvas p-6">
@@ -133,7 +165,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
       {!profile.is_admin && (
         <Panel title="Details for invoices">
           <p className="mb-5 text-[14px] text-body">Every plan payment comes with an invoice by email. These details are printed on invoices issued from now on.</p>
-          <BillingDetailsForm initial={{ name: profile.billing_name ?? profile.name ?? "", country: profile.billing_country ?? "", gstin: profile.billing_gstin ?? "", stateCode: profile.billing_state_code ?? "", address: profile.billing_address ?? "" }} />
+          <BillingDetailsForm initial={{ name: profile.billing_name ?? profile.name ?? "", country: profile.residence_country ?? profile.billing_country ?? "", countryLocked: !!profile.residence_country, gstin: profile.billing_gstin ?? "", stateCode: profile.billing_state_code ?? "", address: profile.billing_address ?? "" }} />
         </Panel>
       )}
 

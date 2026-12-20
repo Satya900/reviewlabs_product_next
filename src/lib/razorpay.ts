@@ -1,0 +1,108 @@
+import "server-only";
+import crypto from "node:crypto";
+import { env } from "@/lib/env";
+
+// Razorpay REST API, with fetch (the Razorpay SDK needs Node's http module,
+// which the Worker runtime doesn't have).
+//
+// Plans for creators in India: Razorpay subscriptions into Reviewlabs' own
+// account, authorised by the creator in Razorpay Checkout (UPI AutoPay or a
+// card mandate). PayPal can't take payments within India.
+
+const API = "https://api.razorpay.com/v1";
+
+export class RazorpayError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      authorization: `Basic ${btoa(`${env.razorpayKeyId()}:${env.razorpayKeySecret()}`)}`,
+      ...(init.body ? { "content-type": "application/json" } : {}),
+    },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: { code?: string; description?: string } };
+  if (!res.ok) throw new RazorpayError(`${path}: HTTP ${res.status} ${data.error?.description ?? ""}`.trim(), res.status);
+  return data;
+}
+
+// The subset of Razorpay's subscription entity we use.
+export type RazorpaySubscription = {
+  id: string;
+  plan_id: string;
+  status: "created" | "authenticated" | "active" | "pending" | "halted" | "cancelled" | "completed" | "expired" | "paused";
+  current_end?: number | null;
+  start_at?: number | null;
+  ended_at?: number | null;
+  notes?: Record<string, string> | unknown[];
+};
+
+export type RazorpayPaymentEntity = { id: string; amount: number; currency: string; status: string; created_at: number };
+
+export function createSubscription(input: {
+  planId: string;
+  interval: "month" | "year";
+  startAt?: Date;
+  upfront?: { name: string; paise: number };
+  notes: Record<string, string>;
+}): Promise<RazorpaySubscription> {
+  return api<RazorpaySubscription>("/subscriptions", {
+    method: "POST",
+    body: {
+      plan_id: input.planId,
+      total_count: input.interval === "year" ? 10 : 120, // up to 10 years of renewals
+      customer_notify: 1,
+      ...(input.startAt ? { start_at: Math.floor(input.startAt.getTime() / 1000) } : {}),
+      ...(input.upfront ? { addons: [{ item: { name: input.upfront.name, amount: input.upfront.paise, currency: "INR" } }] } : {}),
+      notes: input.notes,
+    },
+  });
+}
+
+export const getSubscription = (id: string) => api<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`);
+
+// At the end of the paid cycle, or straight away.
+export function cancelSubscription(id: string, atCycleEnd: boolean): Promise<RazorpaySubscription> {
+  return api<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+    body: { cancel_at_cycle_end: atCycleEnd ? 1 : 0 },
+  });
+}
+
+export const getPayment = (id: string) => api<RazorpayPaymentEntity>(`/payments/${encodeURIComponent(id)}`);
+
+// Paid invoices of a subscription: its charges, including an upgrade's upfront part.
+export async function subscriptionPayments(subscriptionId: string): Promise<RazorpayPaymentEntity[]> {
+  const { items } = await api<{ items: { status: string; payment_id: string | null }[] }>(
+    `/invoices?subscription_id=${encodeURIComponent(subscriptionId)}&count=100`,
+  );
+  const paid = items.filter((i) => i.status === "paid" && i.payment_id);
+  return Promise.all(paid.map((i) => getPayment(i.payment_id!)));
+}
+
+export function noteValue(sub: RazorpaySubscription, key: string): string | undefined {
+  return sub.notes && !Array.isArray(sub.notes) ? sub.notes[key] : undefined;
+}
+
+function safeEqualHex(expected: string, received: string): boolean {
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(received, "utf8");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Checkout's signature for a subscription: HMAC_SHA256(payment_id + "|" + subscription_id, key_secret).
+export function verifySubscriptionSignature(paymentId: string, subscriptionId: string, signature: string): boolean {
+  const expected = crypto.createHmac("sha256", env.razorpayKeySecret()).update(`${paymentId}|${subscriptionId}`).digest("hex");
+  return safeEqualHex(expected, signature);
+}
+
+// Webhook signature: HMAC_SHA256(raw body, webhook secret).
+export function verifyWebhookSignature(rawBody: string, signature: string): boolean {
+  const expected = crypto.createHmac("sha256", env.razorpayWebhookSecret()).update(rawBody).digest("hex");
+  return safeEqualHex(expected, signature);
+}

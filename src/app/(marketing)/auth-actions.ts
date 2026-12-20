@@ -13,6 +13,8 @@ import { clientIp } from "@/lib/request";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { signupAttributionFromHeaders } from "@/lib/ad-click";
+import { isCountryCode } from "@/lib/countries";
+import { handleProblem, normalizePhone } from "@/lib/signup";
 
 export type AuthState = { error?: string; ok?: string; unverifiedEmail?: string; sentTo?: string } | null;
 
@@ -31,9 +33,13 @@ async function ip() {
 // ---------------------------------------------------------------- sign up
 
 const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name").max(80),
+  name: z.string().trim().min(1, "Enter your full name").max(80),
   email,
   password,
+  // Decides how they pay for their plan (Razorpay in India, PayPal elsewhere).
+  country: z.string().trim().toUpperCase().refine(isCountryCode, "Choose the country you live in"),
+  handle: z.string().trim().toLowerCase(),
+  phone: z.string().max(30),
 });
 
 // Instant signup: the account is created already confirmed, so the creator lands
@@ -42,13 +48,25 @@ const signUpSchema = z.object({
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { country, handle } = parsed.data;
+  const handleError = handleProblem(handle);
+  if (handleError) return { error: handleError };
+  // Required in India (Razorpay asks for it at payment), optional elsewhere.
+  const phone = normalizePhone(parsed.data.phone, country);
+  if (parsed.data.phone.trim() && !phone) {
+    return { error: country === "IN" ? "Enter your 10-digit mobile number." : "Enter your phone number with its country code, like +1 555 123 4567." };
+  }
+  if (country === "IN" && !phone) return { error: "Enter your mobile number." };
   if (!(await rateLimit(`signup:ip:${await ip()}`, 5, 3600))) return tooManyRequests;
+  const { data: taken } = await createAdminClient().from("profiles").select("id").eq("handle", handle).maybeSingle();
+  if (taken) return { error: "That store link is taken. Try another." };
 
   const { data: created, error } = await createAdminClient().auth.admin.createUser({
     email: parsed.data.email,
     password: parsed.data.password,
     email_confirm: true,
-    user_metadata: { name: parsed.data.name },
+    // The database copies these onto the profile (handle_new_user).
+    user_metadata: { name: parsed.data.name, country, handle, phone },
   });
   if (error || !created.user) {
     if (error?.code === "email_exists" || /already been registered|already exists/i.test(error?.message ?? "")) {
