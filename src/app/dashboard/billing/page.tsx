@@ -54,7 +54,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
   const [{ data: payments }, { data: invoices }] = await Promise.all([
     supabase
       .from("subscription_payments")
-      .select("id, payment_id, amount_paise, currency, status, created_at, period_end")
+      .select("id, payment_id, amount_paise, currency, status, created_at, period_end, test")
       .order("created_at", { ascending: false })
       .limit(24),
     supabase.from("invoices").select("id, invoice_number, subscription_payment_id").order("issued_at", { ascending: false }).limit(24),
@@ -189,7 +189,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
                     <td className={tableClass.td}>{dateFmt.format(new Date(p.created_at))}</td>
                     <td className={`${tableClass.td} num`}>{formatMoney(p.amount_paise, p.currency)}</td>
                     <td className={tableClass.td}>{p.period_end ? dateFmt.format(new Date(p.period_end)) : "-"}</td>
-                    <td className={tableClass.td}>{inv ? <Link href={`/invoices/${inv.id}`} className="link num">{inv.invoice_number}</Link> : <span className="text-muted">Being prepared</span>}</td>
+                    <td className={tableClass.td}>{inv ? <Link href={`/invoices/${inv.id}`} className="link num">{inv.invoice_number}</Link> : <span className="text-muted">{p.test ? "Test payment, no invoice" : "Being prepared"}</span>}</td>
                     <td className={`${tableClass.td} num text-[12px] text-muted`}>{p.payment_id}</td>
                   </tr>
                 );

@@ -63,6 +63,7 @@ export async function recordPlanPayment(
       amount_paise: payment.amountMinor,
       currency: payment.currency,
       status: "captured",
+      test: env.paypalEnv() === "sandbox", // no GST invoice for sandbox money
       period_end: until,
       description: regular || !plan ? null : `Reviewlabs upgrade to Pro, prorated${sub.start_time ? ` until ${dateFmt.format(new Date(sub.start_time))}` : ""}`,
       raw: payment,
