@@ -44,10 +44,19 @@ const returnNotices: Record<string, { tone: "good" | "warn" | "bad"; text: strin
   unknown: { tone: "bad", text: "We couldn't match that PayPal subscription to your account. Write to us if you were charged." },
 };
 
+// After Cashfree's checkout (creators in India).
+const cashfreeNotices: Record<string, { tone: "good" | "warn" | "bad"; text: string }> = {
+  subscribed: { tone: "good", text: "You're subscribed. Thanks! Your plan is on, and the ₹1 used to set up AutoPay is refunded." },
+  upgraded: { tone: "good", text: "Thanks! You're on Pro now." },
+  processing: { tone: "warn", text: "Your bank is still confirming the mandate. This page updates within a few minutes." },
+  cancelled: { tone: "warn", text: "The mandate wasn't set up, so nothing was charged. You can try again." },
+  unknown: { tone: "bad", text: "We couldn't match that payment to your account. Write to us if you were charged." },
+};
+
 export default async function BillingPage({ searchParams }: PageProps<"/dashboard/billing">) {
   const profile = await requireCreator();
-  const { paypal } = await searchParams;
-  const returned = typeof paypal === "string" ? returnNotices[paypal] : undefined;
+  const { paypal, cashfree } = await searchParams;
+  const returned = typeof paypal === "string" ? returnNotices[paypal] : typeof cashfree === "string" ? cashfreeNotices[cashfree] : undefined;
   const tier = currentTier(profile);
   const daysLeft = trialDaysLeft(profile);
   const supabase = await createClient();
@@ -67,7 +76,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
   const canUpgrade = tier === "creator" && canUpgradeInOneClick(profile);
   // An existing subscription stays with the provider it was made with.
   const provider = profile.subscription_id && paid ? subscriptionProvider(profile.subscription_id) : planProvider(profile);
-  const currency: PlanCurrency = provider === "razorpay" ? "INR" : "USD";
+  const currency: PlanCurrency = provider === "cashfree" ? "INR" : "USD";
   const interval = profile.plan_interval === "year" ? "year" : "month";
   const quote =
     canUpgrade && profile.plan_current_period_end
@@ -76,13 +85,13 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
 
   return (
     <>
-      <PageTitle sub={`${provider === "razorpay" ? "Prices in rupees, GST included, billed through Razorpay" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
+      <PageTitle sub={`${provider === "cashfree" ? "Prices in rupees, GST included, billed through Cashfree" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
         Plan and billing
       </PageTitle>
       {returned && <Notice tone={returned.tone}>{returned.text}</Notice>}
       {!profile.residence_country && !profile.is_admin && (
         <Panel title="Which country do you live in?">
-          <p className="mb-4 text-[14px] text-body">It decides how you pay for your plan: in rupees through Razorpay in India, in US dollars through PayPal everywhere else. You can set it once.</p>
+          <p className="mb-4 text-[14px] text-body">It decides how you pay for your plan: in rupees through Cashfree in India, in US dollars through PayPal everywhere else. You can set it once.</p>
           <ResidenceForm />
         </Panel>
       )}
@@ -103,7 +112,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
         </Notice>
       )}
       {profile.plan_status === "past_due" && (
-        <Notice tone="warn">Your last renewal didn&apos;t go through. {provider === "razorpay" ? "Check your UPI AutoPay or card mandate in your UPI app or bank" : "Update your payment method in your PayPal account (Settings, Payments, Automatic payments)"}, then write to us and we&apos;ll restart billing.</Notice>
+        <Notice tone="warn">Your last renewal didn&apos;t go through. {provider === "cashfree" ? "Check your UPI AutoPay or card mandate in your UPI app or bank" : "Update your payment method in your PayPal account (Settings, Payments, Automatic payments)"}, then write to us and we&apos;ll restart billing.</Notice>
       )}
       {profile.plan_status === "cancelling" && periodEnd && (
         <Notice tone="warn">Your plan is cancelled and ends on {periodEnd}. After that your store goes offline until you subscribe again.</Notice>

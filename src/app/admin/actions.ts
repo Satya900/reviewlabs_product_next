@@ -34,7 +34,7 @@ export async function grantCreatorPlan(_prev: ActionState, formData: FormData): 
 }
 
 
-// Country of residence: decides Razorpay (India) or PayPal for their plan.
+// Country of residence: decides Cashfree (India) or PayPal for their plan.
 // Changing it doesn't move an existing subscription; that stays where it is.
 export async function setCreatorCountry(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();

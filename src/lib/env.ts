@@ -20,13 +20,13 @@ export const env = {
   // PayPal subscription plans (scripts/create-paypal-plans.mjs), one per tier and interval.
   paypalPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
     required(`PAYPAL_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
-  // Razorpay: plan billing in rupees for creators in India.
-  razorpayKeyId: () => required("NEXT_PUBLIC_RAZORPAY_KEY_ID"),
-  razorpayKeySecret: () => required("RAZORPAY_KEY_SECRET"),
-  razorpayWebhookSecret: () => required("RAZORPAY_WEBHOOK_SECRET"),
-  razorpayEnabled: () => Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
-    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
+  // Cashfree: plan billing in rupees for creators in India. "sandbox" until CASHFREE_ENV=production.
+  cashfreeEnv: (): "sandbox" | "production" => (process.env.CASHFREE_ENV === "production" ? "production" : "sandbox"),
+  cashfreeAppId: () => required("CASHFREE_APP_ID"),
+  cashfreeSecretKey: () => required("CASHFREE_SECRET_KEY"),
+  // Cashfree signs webhooks with the secret key unless a separate one is set.
+  cashfreeWebhookSecret: () => process.env.CASHFREE_WEBHOOK_SECRET || required("CASHFREE_SECRET_KEY"),
+  cashfreeEnabled: () => Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),

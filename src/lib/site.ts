@@ -16,7 +16,7 @@ export const site = {
   creatorYearlyCents: 9000,
   proMonthlyCents: 2900,
   proYearlyCents: 29000,
-  // For creators in India (billed in rupees through Razorpay), in paise, GST
+  // For creators in India (billed in rupees through Cashfree), in paise, GST
   // included. Yearly = 10 months.
   creatorMonthlyPaise: 79900,
   creatorYearlyPaise: 799000,

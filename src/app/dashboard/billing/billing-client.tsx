@@ -2,20 +2,23 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelSubscription, saveBillingDetails, setResidenceCountry, startSubscription, startUpgrade, type RazorpayCheckout } from "./actions";
+import { cancelSubscription, saveBillingDetails, setResidenceCountry, startSubscription, startUpgrade, type StartResult } from "./actions";
 import { Button, Field, FormMessage, cx, inputClass, textareaClass } from "@/components/ui";
 import { GST_STATES } from "@/lib/gst";
 import { COUNTRIES } from "@/lib/countries";
 import type { Interval, PlanProvider, Tier } from "@/lib/plans";
 
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void };
+type CashfreeSdk = {
+  subscriptionsCheckout: (o: { subsSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+  checkout: (o: { paymentSessionId: string; redirectTarget: string }) => Promise<{ error?: { message?: string } }>;
+};
 
-function loadRazorpay(): Promise<boolean> {
-  const w = window as unknown as { Razorpay?: unknown };
-  if (w.Razorpay) return Promise.resolve(true);
+function loadCashfree(): Promise<boolean> {
+  const w = window as unknown as { Cashfree?: unknown };
+  if (w.Cashfree) return Promise.resolve(true);
   return new Promise((resolve) => {
     const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
     s.onload = () => resolve(true);
     s.onerror = () => resolve(false);
     document.body.appendChild(s);
@@ -23,10 +26,11 @@ function loadRazorpay(): Promise<boolean> {
 }
 
 // Starts a plan payment. Outside India it's off to PayPal to approve it (PayPal
-// brings the creator back to /api/billing/return). In India, Razorpay Checkout
-// opens here for UPI AutoPay or a card mandate, then /api/billing/verify-razorpay
-// turns the plan on.
-function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: string; razorpay?: RazorpayCheckout }>, describe: string) {
+// brings the creator back to /api/billing/return). In India it's Cashfree's
+// checkout, for a UPI AutoPay or card mandate (or an upgrade's one-time
+// payment), which brings them back to /api/billing/cashfree. A free upgrade
+// during the trial needs neither.
+function usePlanCheckout(start: () => Promise<StartResult>) {
   const router = useRouter();
   const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,44 +41,32 @@ function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: str
   async function go() {
     setBusy(true);
     setState(null);
-    const [res, ready] = await Promise.all([
-      start().catch(() => ({ error: "Something went wrong. Please try again." }) as { error: string; approveUrl?: string; razorpay?: RazorpayCheckout }),
-      loadRazorpay(),
-    ]);
+    const res = await start().catch(() => ({ error: "Something went wrong. Please try again." }) as StartResult);
     if (res.error) return fail(res.error);
     if (res.approveUrl) return window.location.assign(res.approveUrl);
-    const rz = res.razorpay;
-    const RZP = (window as unknown as { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance }).Razorpay;
-    if (!rz) return fail("Something went wrong");
-    if (!ready || !RZP) return fail("Could not load the payment window. Check your connection and try again.");
-    const rzp = new RZP({
-      key: rz.keyId,
-      subscription_id: rz.subscriptionId,
-      name: "Reviewlabs",
-      description: describe,
-      prefill: { name: rz.name, email: rz.email, contact: rz.phone },
-      theme: { color: "#0052ff" },
-      handler: async (response: Record<string, string>) => {
-        setState({ ok: "Done. Turning on your plan…" });
-        await fetch("/api/billing/verify-razorpay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(response) }).catch(() => null);
-        router.refresh();
-        setBusy(false);
-      },
-      modal: { ondismiss: () => setBusy(false) },
-    });
-    rzp.on("payment.failed", (r) => setState({ error: r.error?.description ?? "Payment failed. You can try again." }));
-    rzp.open();
+    if (res.ok) {
+      setState({ ok: res.ok });
+      setBusy(false);
+      return router.refresh();
+    }
+    const cf = res.cashfree;
+    if (!cf) return fail("Something went wrong. Please try again.");
+    const Cashfree = (await loadCashfree()) ? (window as unknown as { Cashfree?: (o: { mode: string }) => CashfreeSdk }).Cashfree : undefined;
+    if (!Cashfree) return fail("Could not load the payment window. Check your connection and try again.");
+    const sdk = Cashfree({ mode: cf.mode });
+    const result =
+      cf.kind === "subscription"
+        ? await sdk.subscriptionsCheckout({ subsSessionId: cf.sessionId, redirectTarget: "_self" })
+        : await sdk.checkout({ paymentSessionId: cf.sessionId, redirectTarget: "_self" });
+    if (result?.error) fail(result.error.message ?? "The payment didn't go through. You can try again.");
   }
   return { state, busy, go };
 }
 
-const opening = (provider: PlanProvider) => (provider === "razorpay" ? "Opening payment" : "Opening PayPal");
+const opening = (provider: PlanProvider) => (provider === "cashfree" ? "Opening payment" : "Opening PayPal");
 
 function SubscribeButton({ tier, interval, label, variant, provider }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary"; provider: PlanProvider }) {
-  const { state, busy, go } = usePlanCheckout(
-    () => startSubscription(tier, interval),
-    `${tier === "pro" ? "Pro" : "Creator"}, ${interval === "year" ? "yearly" : "monthly"}. Cancel any time.`,
-  );
+  const { state, busy, go } = usePlanCheckout(() => startSubscription(tier, interval));
   return (
     <div className="space-y-2">
       <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? opening(provider) : label}</Button>
@@ -160,7 +152,7 @@ export function PlanPicker({ plans, inTrial, provider }: { plans: PlanCard[]; in
         })}
       </div>
       <p className="text-center text-[13px] text-muted">
-        {provider === "razorpay" ? "Billed in rupees through Razorpay (UPI AutoPay or card), GST included." : "Billed through PayPal (PayPal balance or card)."}{" "}
+        {provider === "cashfree" ? "Billed in rupees through Cashfree (UPI AutoPay or card), GST included. Setting it up takes ₹1, refunded." : "Billed through PayPal (PayPal balance or card)."}{" "}
         {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
       </p>
     </div>
@@ -228,7 +220,7 @@ export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
 // Creator → Pro in one click: pay the prorated difference now, Pro renews on
 // the same date Creator would have.
 export function UpgradeButton({ label, provider }: { label: string; provider: PlanProvider }) {
-  const { state, busy, go } = usePlanCheckout(startUpgrade, "Upgrade to Pro. Pro renews on your current billing date.");
+  const { state, busy, go } = usePlanCheckout(startUpgrade);
   return (
     <div className="space-y-2">
       <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? opening(provider) : label}</Button>

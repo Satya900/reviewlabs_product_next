@@ -3,7 +3,7 @@
 --
 -- Vercel's Hobby plan only allows daily crons (vercel.json runs reconcile once
 -- a day). This schedules the same endpoint every 15 minutes from Supabase, so
--- missed Razorpay webhooks are recovered quickly.
+-- missed PayPal and Cashfree webhooks are recovered quickly.
 --
 -- Before running:
 --   1. Supabase → Database → Extensions: enable "pg_cron" and "pg_net".

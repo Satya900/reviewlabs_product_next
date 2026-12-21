@@ -51,7 +51,7 @@ export function LoginForm({ next }: { next: string }) {
   );
 }
 
-// Country of residence decides how the creator pays for their plan (Razorpay
+// Country of residence decides how the creator pays for their plan (Cashfree
 // in India, PayPal elsewhere); the store handle is their storefront link.
 // Controlled, so what was typed survives a submit that comes back with an error.
 export function SignupForm({ defaultCountry }: { defaultCountry: string }) {

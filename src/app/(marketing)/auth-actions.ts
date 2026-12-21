@@ -36,7 +36,7 @@ const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your full name").max(80),
   email,
   password,
-  // Decides how they pay for their plan (Razorpay in India, PayPal elsewhere).
+  // Decides how they pay for their plan (Cashfree in India, PayPal elsewhere).
   country: z.string().trim().toUpperCase().refine(isCountryCode, "Choose the country you live in"),
   handle: z.string().trim().toLowerCase(),
   phone: z.string().max(30),
@@ -51,7 +51,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const { country, handle } = parsed.data;
   const handleError = handleProblem(handle);
   if (handleError) return { error: handleError };
-  // Required in India (Razorpay asks for it at payment), optional elsewhere.
+  // Required in India (UPI AutoPay needs it), optional elsewhere.
   const phone = normalizePhone(parsed.data.phone, country);
   if (parsed.data.phone.trim() && !phone) {
     return { error: country === "IN" ? "Enter your 10-digit mobile number." : "Enter your phone number with its country code, like +1 555 123 4567." };

@@ -32,7 +32,7 @@ export function PlanForm({ creatorId, onPaidPlan, hasSubscription }: { creatorId
       </form>
       {onPaidPlan && (
         <div className="space-y-2 border-t border-hairline pt-4">
-          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in PayPal or Razorpay too, or it keeps charging.</p>}
+          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in PayPal or Cashfree too, or it keeps charging.</p>}
           <Button
             type="button"
             variant="danger"
@@ -145,7 +145,7 @@ export function CountryForm({ creatorId, country }: { creatorId: string; country
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="creator_id" value={creatorId} />
-      <Field label="Country of residence" hint="India pays plans through Razorpay, everywhere else through PayPal.">
+      <Field label="Country of residence" hint="India pays plans through Cashfree, everywhere else through PayPal.">
         <select name="country" defaultValue={country ?? ""} required className={inputClass}>
           <option value="">Not set</option>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

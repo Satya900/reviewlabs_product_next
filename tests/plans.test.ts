@@ -87,11 +87,12 @@ test("upgrade quote: free while the Creator plan hasn't been charged (trial)", a
 
 test("plan provider and rupee prices for creators in India", async () => {
   const { planProvider, planCurrency, subscriptionProvider, priceLabel, yearlySaving, upgradeQuote } = await import("../src/lib/plans.ts");
-  assert.equal(planProvider({ residence_country: "IN" }), "razorpay");
+  assert.equal(planProvider({ residence_country: "IN" }), "cashfree");
   assert.equal(planProvider({ residence_country: "US" }), "paypal");
   assert.equal(planProvider({ residence_country: null }), "paypal");
   assert.equal(planCurrency({ residence_country: "IN" }), "INR");
-  assert.equal(subscriptionProvider("sub_Abc123"), "razorpay");
+  assert.equal(subscriptionProvider("cfsub_a1b2c3d4_k9x"), "cashfree");
+  assert.equal(subscriptionProvider("cfup_a1b2c3d4_k9x"), "cashfree");
   assert.equal(subscriptionProvider("I-DP046DDENVR9"), "paypal");
   assert.equal(priceLabel("creator", "month", "INR"), "₹799");
   assert.equal(priceLabel("pro", "year", "INR"), "₹19,990");
@@ -99,4 +100,13 @@ test("plan provider and rupee prices for creators in India", async () => {
   assert.equal(yearlySaving("creator", "INR"), "₹1,598");
   // (₹1,999 - ₹799) × 15/30 = ₹600
   assert.equal(upgradeQuote("month", new Date(now + 15 * day), now, false, "INR").paise, 60000);
+});
+
+test("Cashfree plan ids map to our plans and back", async () => {
+  const { cashfreePlanId, cashfreePlanFor } = await import("../src/lib/plans.ts");
+  assert.equal(cashfreePlanId("pro", "month"), "reviewlabs_pro_monthly");
+  assert.equal(cashfreePlanId("creator", "year"), "reviewlabs_creator_yearly");
+  for (const tier of ["creator", "pro"] as const) for (const interval of ["month", "year"] as const) assert.deepEqual(cashfreePlanFor(cashfreePlanId(tier, interval)), { tier, interval });
+  assert.equal(cashfreePlanFor("plan_12345"), null);
+  assert.equal(cashfreePlanFor(null), null);
 });

@@ -15,14 +15,23 @@ export type Interval = "month" | "year";
 // What a creator can use right now. "trial" = Creator features within TRIAL_LIMITS.
 export type CurrentTier = Tier | "trial" | "none";
 
-// Creators in India pay their plan in rupees through Razorpay (PayPal can't
+// Creators in India pay their plan in rupees through Cashfree (PayPal can't
 // take payments within India); everyone else pays in US dollars through PayPal.
 export type PlanCurrency = "USD" | "INR";
-export type PlanProvider = "paypal" | "razorpay";
+export type PlanProvider = "paypal" | "cashfree";
 export const planCurrency = (p: { residence_country?: string | null }): PlanCurrency => (p.residence_country === "IN" ? "INR" : "USD");
-export const planProvider = (p: { residence_country?: string | null }): PlanProvider => (planCurrency(p) === "INR" ? "razorpay" : "paypal");
-// Which provider a subscription id belongs to (Razorpay's start with "sub_").
-export const subscriptionProvider = (id: string): PlanProvider => (id.startsWith("sub_") ? "razorpay" : "paypal");
+export const planProvider = (p: { residence_country?: string | null }): PlanProvider => (planCurrency(p) === "INR" ? "cashfree" : "paypal");
+// Which provider a subscription id belongs to. We name Cashfree subscriptions
+// "cfsub_…" (and an upgrade's one-time order "cfup_…"); PayPal's start with "I-".
+export const CASHFREE_SUBSCRIPTION_PREFIX = "cfsub_";
+export const CASHFREE_UPGRADE_PREFIX = "cfup_";
+export const subscriptionProvider = (id: string): PlanProvider => (id.startsWith("cf") ? "cashfree" : "paypal");
+// Our plan ids at Cashfree (scripts/setup-cashfree.mjs creates them), and back.
+export const cashfreePlanId = (tier: Tier, interval: Interval) => `reviewlabs_${tier}_${interval === "year" ? "yearly" : "monthly"}`;
+export function cashfreePlanFor(planId: string | null | undefined): { tier: Tier; interval: Interval } | null {
+  const m = /^reviewlabs_(creator|pro)_(monthly|yearly)$/.exec(planId ?? "");
+  return m ? { tier: m[1] as Tier, interval: m[2] === "yearly" ? "year" : "month" } : null;
+}
 
 // In US cents.
 export const PLAN_PRICES: Record<Tier, Record<Interval, number>> = {
@@ -110,7 +119,7 @@ export function inUnpaidTrial(p: { trial_ends_at?: string | null }, now = Date.n
 // whole dollars (at least $1). Pro then renews at full price on the same date
 // Creator would have, so the billing date never moves. Free while the Creator
 // plan hasn't been charged yet (still in the trial).
-// The same in rupees (at least ₹1) for creators billed through Razorpay.
+// The same in rupees (at least ₹1) for creators billed through Cashfree.
 export function upgradeQuote(
   interval: Interval,
   periodEnd: Date,
