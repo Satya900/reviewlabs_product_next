@@ -81,7 +81,7 @@ export function SignupForm({ defaultCountry }: { defaultCountry: string }) {
       </Field>
       <Field label="Store link" hint="Letters, numbers, dots and underscores. You can change it later.">
         <div className="flex items-center rounded-xl border border-hairline bg-canvas focus-within:border-primary">
-          <span className="pl-4 text-[16px] text-muted">reviewlabs.space/s/</span>
+          <span className="pl-4 text-[16px] text-muted">reviewlabs.space/@</span>
           <input
             name="handle"
             value={handle}

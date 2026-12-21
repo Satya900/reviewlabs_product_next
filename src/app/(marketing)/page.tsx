@@ -4,6 +4,12 @@ import { HeroMockups } from "@/components/hero-mockups";
 import { buttonClass, cx } from "@/components/ui";
 import { priceLabel } from "@/lib/plans";
 import { site } from "@/lib/site";
+import { siteJsonLd, softwareJsonLd } from "@/lib/structured-data";
+
+export const metadata = {
+  description: "Sell ebooks, templates and other digital files from one link: payment pages, instant delivery, a link-in-bio storefront and lead magnets. 0% platform fee.",
+  alternates: { canonical: "/" },
+};
 
 const sellables = [
   "Ebooks and guides",
@@ -24,6 +30,8 @@ const sellables = [
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd() }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLd() }} />
       {/* Hero */}
       <section className="relative overflow-hidden bg-dark px-5 pb-20 pt-14 text-white sm:px-8 md:pb-28 md:pt-20">
         <div aria-hidden className="pointer-events-none absolute -left-32 top-10 size-[520px] rounded-full bg-primary/30 blur-[150px]" />

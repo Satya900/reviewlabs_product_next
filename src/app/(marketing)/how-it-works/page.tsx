@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { CheckList, CtaBand, FeatureCard, PageHero, Section, SectionHead, Steps } from "@/components/marketing";
 
-export const metadata = { title: "How it works" };
+export const metadata = {
+  title: "How it works",
+  description: "Make a payment page, share the link, get paid: how Reviewlabs takes you from a file on your laptop to a sale delivered automatically.",
+  alternates: { canonical: "/how-it-works" },
+};
 
 export default function HowItWorks() {
   return (

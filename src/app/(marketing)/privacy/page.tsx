@@ -1,7 +1,11 @@
 import { Clause, LegalPage } from "@/components/legal-page";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Privacy policy" };
+export const metadata = {
+  title: "Privacy policy",
+  description: "What personal data Reviewlabs collects from creators and buyers, why we collect it, who processes it, and how to access or delete it.",
+  alternates: { canonical: "/privacy" },
+};
 
 export default function Privacy() {
   return (

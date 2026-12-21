@@ -2,11 +2,13 @@
 export const site = {
   name: "Reviewlabs",
   tagline: "Sell your ebooks. Online.",
-  description: "Payment pages, a link-in-bio storefront and lead magnets for creators who sell ebooks, templates and other digital files, paid through PayPal.",
+  description: "Payment pages, a link-in-bio storefront and lead magnets for creators who sell ebooks, templates and other digital files, with 0% platform fee.",
   // Reviewlabs is a product (brand) of Veyrn Labs, a sole proprietorship
   // registered for GST in the proprietor's name.
   legalName: "Veyrn Labs",
   founder: "Satyabrata Mohanty",
+  founderLinkedIn: "https://www.linkedin.com/in/satyabratame",
+  city: "Bengaluru",
   entity: "a sole proprietorship of Satyabrata Mohanty",
   supportEmail: "satyabrata@veyrnlabs.com",
   // Plan prices in US cents. Yearly = 10 months.

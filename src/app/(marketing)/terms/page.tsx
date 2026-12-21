@@ -3,7 +3,11 @@ import { Clause, LegalPage } from "@/components/legal-page";
 import { formatMoney } from "@/lib/money";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Terms of use" };
+export const metadata = {
+  title: "Terms of use",
+  description: "The terms for using Reviewlabs as a creator or a buyer: accounts, plans and billing, what you may sell, payments, delivery and liability.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function Terms() {
   return (

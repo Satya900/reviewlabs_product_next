@@ -2,7 +2,11 @@ import Link from "next/link";
 import { Clause, LegalPage } from "@/components/legal-page";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Delivery policy" };
+export const metadata = {
+  title: "Delivery policy",
+  description: "How Reviewlabs delivers digital files: instant download after payment, a copy by email, and lifetime access. Nothing physical is shipped.",
+  alternates: { canonical: "/delivery-policy" },
+};
 
 export default function DeliveryPolicy() {
   return (
