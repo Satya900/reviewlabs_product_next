@@ -1,5 +1,6 @@
 import { CtaBand, FeatureCard, PageHero, Section, SectionHead } from "@/components/marketing";
 import { site } from "@/lib/site";
+import { founderJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
   title: "About",
@@ -10,6 +11,7 @@ export const metadata = {
 export default function About() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: founderJsonLd() }} />
       <PageHero kicker="About" title="We make selling a file as simple as sharing one." sub={site.description} />
 
       <Section className="pt-4 md:pt-8">
@@ -29,6 +31,27 @@ export default function About() {
             <p>
               {site.name} is built by {site.legalName}, founded by {site.founder}. Anyone can start
               for free, and we read every message that comes in.
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      <Section className="pt-0 md:pt-0">
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+          <SectionHead kicker="Who builds it" title={site.founder} />
+          <div className="prose-body space-y-4 text-[18px] text-body">
+            <p>
+              {site.name} is made by {site.legalName}, a small software studio in {site.city}. {site.founder} founded it in
+              2026 and leads the work on {site.name}.
+            </p>
+            <p>
+              Before {site.legalName}, he worked as a software engineering intern at IndianAppGuy Tech, wrote technical
+              documentation for the Python Software Foundation, and wrote and edited articles for GeeksforGeeks.
+            </p>
+            <p>
+              Questions, ideas or problems go straight to him at{" "}
+              <a href={`mailto:${site.supportEmail}`} className="link">{site.supportEmail}</a>, or on{" "}
+              <a href={site.founderLinkedIn} className="link" rel="me noopener" target="_blank">LinkedIn</a>.
             </p>
           </div>
         </div>

@@ -7,6 +7,8 @@ export const site = {
   // registered for GST in the proprietor's name.
   legalName: "Veyrn Labs",
   founder: "Satyabrata Mohanty",
+  founderLinkedIn: "https://www.linkedin.com/in/satyabratame",
+  city: "Bengaluru",
   entity: "a sole proprietorship of Satyabrata Mohanty",
   supportEmail: "satyabrata@veyrnlabs.com",
   // Plan prices in US cents. Yearly = 10 months.

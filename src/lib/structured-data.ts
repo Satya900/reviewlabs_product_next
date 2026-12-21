@@ -16,8 +16,22 @@ const organization = {
   url: BASE,
   logo: `${BASE}/apple-icon.png`,
   email: site.supportEmail,
-  founder: { "@type": "Person", name: site.founder },
+  address: { "@type": "PostalAddress", addressLocality: site.city, addressCountry: "IN" },
+  founder: { "@type": "Person", name: site.founder, jobTitle: "Founder", sameAs: [site.founderLinkedIn] },
 };
+
+// The About page: the founder.
+export function founderJsonLd(): string {
+  return json({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: site.founder,
+    jobTitle: "Founder",
+    worksFor: { "@id": `${BASE}/#organization`, "@type": "Organization", name: site.legalName },
+    homeLocation: { "@type": "Place", name: `${site.city}, India` },
+    sameAs: [site.founderLinkedIn],
+  });
+}
 
 // The home page: who we are, and the site itself.
 export function siteJsonLd(): string {
