@@ -1,7 +1,11 @@
 import { Clause, LegalPage } from "@/components/legal-page";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Data deletion" };
+export const metadata = {
+  title: "Data deletion",
+  description: "How to delete your Reviewlabs account and the personal data we hold about you, including data from Instagram and Facebook connections.",
+  alternates: { canonical: "/data-deletion" },
+};
 
 export default async function DataDeletion({ searchParams }: PageProps<"/data-deletion">) {
   const { code } = await searchParams;

@@ -1,7 +1,11 @@
 import { CtaBand, FeatureCard, PageHero, Section, SectionHead } from "@/components/marketing";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "About" };
+export const metadata = {
+  title: "About",
+  description: "Reviewlabs is built by Veyrn Labs, founded by Satyabrata Mohanty, to make selling a digital file as simple as sharing a link.",
+  alternates: { canonical: "/about" },
+};
 
 export default function About() {
   return (

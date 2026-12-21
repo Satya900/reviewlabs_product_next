@@ -6,7 +6,11 @@ import { SignupForm } from "@/components/auth-forms";
 import { getProfile } from "@/lib/auth";
 import { isCountryCode } from "@/lib/countries";
 
-export const metadata = { title: "Create your account" };
+export const metadata = {
+  title: "Create your account",
+  description: "Create your Reviewlabs store in minutes. Start a 7-day free trial and sell ebooks, templates and other digital files from one link.",
+  alternates: { canonical: "/signup" },
+};
 
 export default async function SignupPage() {
   if (await getProfile()) redirect("/dashboard");

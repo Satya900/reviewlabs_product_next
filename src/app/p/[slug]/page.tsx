@@ -5,6 +5,7 @@ import { PageViewBeacon } from "@/components/page-view-beacon";
 import { CheckoutForm } from "./checkout-form";
 import { ProductView } from "@/components/product-view";
 import { faqJsonLd } from "@/lib/faq";
+import { productJsonLd } from "@/lib/structured-data";
 import { sanitizeDescription } from "@/lib/rich-text";
 import { StorePaused } from "@/components/store-paused";
 import { MadeWithBadge } from "@/components/made-with-badge";
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
   return {
     title: data.page.title,
     description: data.page.description.slice(0, 160),
+    alternates: { canonical: `/p/${data.page.slug}` },
     openGraph: data.page.cover_image_url ? { images: [data.page.cover_image_url] } : undefined,
   };
 }
@@ -30,6 +32,20 @@ export default async function PublicPaymentPage({ params }: PageProps<"/p/[slug]
   return (
     <>
       <PageViewBeacon pageId={page.id} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: productJsonLd({
+            title: page.title,
+            description: page.description,
+            url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${page.slug}`,
+            image: page.cover_image_url,
+            amountPaise: page.amount_paise,
+            currency: page.currency,
+            seller: sellerName,
+          }),
+        }}
+      />
       {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd(faqs) }} />}
       <ProductView
         buttonLabel={page.button_label || "Get it now"}

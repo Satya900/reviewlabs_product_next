@@ -2,8 +2,13 @@ import Link from "next/link";
 import { CheckList, CtaBand, Faq, Icon, PageHero, Section, SectionHead } from "@/components/marketing";
 import { buttonClass, cx } from "@/components/ui";
 import { creatorFeatures, planMatrix, priceLabel, proFeatures, yearlySaving, type PlanCell, type Tier } from "@/lib/plans";
+import { softwareJsonLd } from "@/lib/structured-data";
 
-export const metadata = { title: "Pricing" };
+export const metadata = {
+  title: "Pricing",
+  description: `Reviewlabs plans: Creator ${priceLabel("creator", "month")}/month and Pro ${priceLabel("pro", "month")}/month (${priceLabel("creator", "month", "INR")} and ${priceLabel("pro", "month", "INR")} in India). 7-day free trial, 0% platform fee.`,
+  alternates: { canonical: "/pricing" },
+};
 
 function Cell({ value }: { value: PlanCell }) {
   if (value === true) return <Icon name="check" className="mx-auto size-5 text-up" />;
@@ -35,6 +40,7 @@ function Prices({ tier, dark }: { tier: Tier; dark?: boolean }) {
 export default function Pricing() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLd() }} />
       <PageHero
         kicker="Pricing"
         title="0% platform fee. Keep what you sell."

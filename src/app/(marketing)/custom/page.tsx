@@ -2,7 +2,11 @@ import { CheckList, PageHero, Section } from "@/components/marketing";
 import { site } from "@/lib/site";
 import { CustomForm } from "./custom-form";
 
-export const metadata = { title: "Custom plan" };
+export const metadata = {
+  title: "Custom plan",
+  description: "Selling at scale? Tell us what you sell and get a custom Reviewlabs plan: setup done for you, migration from other platforms and tailored pricing.",
+  alternates: { canonical: "/custom" },
+};
 
 export default function CustomPlan() {
   return (

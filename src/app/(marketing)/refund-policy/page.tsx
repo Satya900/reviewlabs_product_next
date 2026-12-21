@@ -2,7 +2,11 @@ import { Clause, LegalPage } from "@/components/legal-page";
 import { formatMoney } from "@/lib/money";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Refund policy" };
+export const metadata = {
+  title: "Refund policy",
+  description: "Refunds and cancellations on Reviewlabs: plan refunds, cancelling your subscription, and how buyers ask creators for a refund on a purchase.",
+  alternates: { canonical: "/refund-policy" },
+};
 
 export default function RefundPolicy() {
   return (

@@ -1,7 +1,11 @@
 import { FeatureCard, PageHero, Section } from "@/components/marketing";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Contact us" };
+export const metadata = {
+  title: "Contact us",
+  description: "Email Reviewlabs about an order, a refund or selling on Reviewlabs. A person replies within one working day, Monday to Saturday.",
+  alternates: { canonical: "/contact" },
+};
 
 export default function Contact() {
   return (

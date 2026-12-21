@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 import { CheckList, CtaBand, Icon, PageHero, Section, SectionHead, type IconName } from "@/components/marketing";
 import { cx } from "@/components/ui";
 
-export const metadata = { title: "Features" };
+export const metadata = {
+  title: "Features",
+  description: "Payment pages, instant file delivery, a link-in-bio storefront, lead magnets, coupons and sales tracking: everything Reviewlabs gives creators.",
+  alternates: { canonical: "/features" },
+};
 
 function MockFrame({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx("rounded-3xl border border-hairline bg-canvas p-6 shadow-soft", className)}>{children}</div>;
