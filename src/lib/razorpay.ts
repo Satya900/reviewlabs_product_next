@@ -5,9 +5,9 @@ import { env } from "@/lib/env";
 // Razorpay REST API, with fetch (the Razorpay SDK needs Node's http module,
 // which the Worker runtime doesn't have).
 //
-// Plans for creators in India: Razorpay subscriptions into Reviewlabs' own
-// account, authorised by the creator in Razorpay Checkout (UPI AutoPay or a
-// card mandate). PayPal can't take payments within India.
+// Everything is paid into Reviewlabs' own account: buyers' orders (each sale
+// is owed to its creator on the ledger and paid out later) and creators' plan
+// subscriptions, authorised in Razorpay Checkout (UPI AutoPay or a card mandate).
 
 const API = "https://api.razorpay.com/v1";
 
@@ -42,7 +42,54 @@ export type RazorpaySubscription = {
   notes?: Record<string, string> | unknown[];
 };
 
-export type RazorpayPaymentEntity = { id: string; amount: number; currency: string; status: string; created_at: number };
+export type RazorpayPaymentEntity = {
+  id: string;
+  order_id?: string | null;
+  amount: number;
+  currency: string;
+  status: "created" | "authorized" | "captured" | "refunded" | "failed" | string;
+  method?: string;
+  // Razorpay's charge, including its GST, once the payment is captured.
+  fee?: number | null;
+  tax?: number | null;
+  created_at: number;
+};
+
+export type RazorpayRefundEntity = { id: string; payment_id: string; amount: number; status: string; notes?: Record<string, string> | unknown[] };
+
+// A buyer's order, paid in Razorpay Checkout.
+export function createOrder(input: { amountPaise: number; currency: string; receipt: string; notes: Record<string, string> }) {
+  return api<{ id: string; amount: number; currency: string; status: string }>("/orders", {
+    method: "POST",
+    body: { amount: input.amountPaise, currency: input.currency, receipt: input.receipt, notes: input.notes },
+  });
+}
+
+// The payments made against an order (failed attempts included).
+export async function orderPayments(orderId: string): Promise<RazorpayPaymentEntity[]> {
+  const { items } = await api<{ items: RazorpayPaymentEntity[] }>(`/orders/${encodeURIComponent(orderId)}/payments`);
+  return items;
+}
+
+// Refunds the payment, in full or in part (amount in paise). Razorpay sends
+// refund.* webhooks as it goes through.
+export function refundPayment(paymentId: string, amountPaise: number, notes: Record<string, string>) {
+  return api<RazorpayRefundEntity>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST",
+    body: { amount: amountPaise, speed: "normal", notes },
+  });
+}
+
+// Refunds created since `from` (unix seconds), a page at a time.
+export async function listRefunds(from: number, skip: number): Promise<RazorpayRefundEntity[]> {
+  const { items } = await api<{ items: RazorpayRefundEntity[] }>(`/refunds?from=${from}&count=100&skip=${skip}`);
+  return items;
+}
+
+export async function paymentRefunds(paymentId: string): Promise<RazorpayRefundEntity[]> {
+  const { items } = await api<{ items: RazorpayRefundEntity[] }>(`/payments/${encodeURIComponent(paymentId)}/refunds`);
+  return items;
+}
 
 export function createSubscription(input: {
   planId: string;
@@ -93,6 +140,12 @@ function safeEqualHex(expected: string, received: string): boolean {
   const a = Buffer.from(expected, "utf8");
   const b = Buffer.from(received, "utf8");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Checkout's signature for an order: HMAC_SHA256(order_id + "|" + payment_id, key_secret).
+export function verifyOrderSignature(orderId: string, paymentId: string, signature: string): boolean {
+  const expected = crypto.createHmac("sha256", env.razorpayKeySecret()).update(`${orderId}|${paymentId}`).digest("hex");
+  return safeEqualHex(expected, signature);
 }
 
 // Checkout's signature for a subscription: HMAC_SHA256(payment_id + "|" + subscription_id, key_secret).

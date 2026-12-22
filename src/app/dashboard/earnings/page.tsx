@@ -5,8 +5,8 @@ import { PageTitle, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import type { LedgerEntry } from "@/lib/types";
 
-// Buyers pay straight into the creator's PayPal, so there's nothing to
-// withdraw: this shows what was sold, PayPal's fees and refunds.
+// What each sale earned: the sale, the payment gateway's charge, any platform
+// fee and refunds. The balance is paid out weekly.
 export default async function EarningsPage() {
   const profile = await requirePlan();
   const supabase = await createClient();
@@ -20,12 +20,12 @@ export default async function EarningsPage() {
 
   return (
     <>
-      <PageTitle sub="Buyers pay straight into your PayPal account, so there are no payouts to request. Refunds are made from your PayPal.">
+      <PageTitle sub="Buyers pay through Razorpay. Your earnings, after the payment gateway's charge and any refunds, are paid to your bank every week.">
         Earnings
       </PageTitle>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} sub="All time" />
-        <Stat label="PayPal fees" value={money(-sum("gateway_fee"))} sub="Last 300 transactions" />
+        <Stat label="Payment gateway charges" value={money(-sum("gateway_fee"))} sub="Last 300 transactions" />
         <Stat label="Refunded" value={money(-sum("refund"))} sub="Last 300 transactions" />
       </div>
       <h2 className="text-[20px] font-semibold">All transactions</h2>

@@ -142,7 +142,7 @@ export function PaymentsBrowser({ basePath, params, rows, total, counts, appUrl,
                     <td className={`${tableClass.td} whitespace-nowrap align-top`}><Amount o={o} /></td>
                     <td className={`${tableClass.td} whitespace-nowrap align-top`}>
                       <Badge status={STAGE_BADGE[o.stage]} label={STAGE_LABEL[o.stage]} />
-                      {o.paypal_capture_id && <p className="num mt-1.5 text-[11px] text-muted">PayPal {o.paypal_capture_id}</p>}
+                      {o.razorpay_payment_id ? <p className="num mt-1.5 text-[11px] text-muted">{o.razorpay_payment_id}</p> : o.paypal_capture_id && <p className="num mt-1.5 text-[11px] text-muted">PayPal {o.paypal_capture_id}</p>}
                     </td>
                     <td className={`${tableClass.td} align-top`}><FollowUp o={o} appUrl={appUrl} /></td>
                   </tr>

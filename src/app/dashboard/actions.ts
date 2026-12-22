@@ -69,11 +69,6 @@ export async function updatePage(_prev: ActionState, formData: FormData): Promis
   if (input.compare_price && (compareAt === null || compareAt <= amount)) return { error: "The original price must be higher than the price, or left empty" };
   if (compareAt !== null && compareAt > 50_000_000) return { error: "The original price is too high" };
 
-  // USD pages are paid into the creator's PayPal: no taking orders without it.
-  if (input.status === "live" && profile.store_currency === "USD" && !profile.paypal_merchant_id) {
-    return { error: "Connect your PayPal account in Settings before you publish. Buyers pay you through PayPal." };
-  }
-
   const supabase = await createClient();
   const save = (status: typeof input.status) => supabase
     .from("payment_pages")

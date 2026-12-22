@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
-import { captureOrder, completedCapture, getOrder } from "@/lib/paypal";
+import { recordCapturedPayment, runPostPaymentTasks } from "@/lib/fulfilment";
+import { listRefunds, orderPayments } from "@/lib/razorpay";
 import { isAuthorizedCron } from "@/lib/cron";
 import { fetchAndSync, syncPlanPayments } from "@/lib/billing";
 import { reconcileRazorpaySubscription } from "@/lib/billing-razorpay";
@@ -23,29 +23,26 @@ export async function GET(request: Request) {
 async function reconcile() {
   const admin = createAdminClient();
   const now = Date.now();
-  const summary = { checked: 0, recovered: 0, plansChecked: 0, postPaymentRetried: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
+  const summary = { checked: 0, recovered: 0, refundsSynced: 0, plansChecked: 0, postPaymentRetried: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
 
-  // 1. Unpaid orders 10 minutes to 3 hours old: ask PayPal what happened. An
-  //    APPROVED order is one the buyer paid for whose capture call never
-  //    arrived (closed tab): capture it now, within PayPal's 3-hour window.
-  if (env.paypalEnabled()) {
+  if (env.razorpayEnabled()) {
+    // 1. Unpaid orders 10 minutes to 3 days old: ask Razorpay what happened
+    //    (the buyer paid but closed the tab, and the webhook never arrived).
     const { data: pending } = await admin
       .from("orders")
-      .select("id, paypal_order_id")
+      .select("id, razorpay_order_id")
       .in("status", ["created", "attempted", "failed"])
-      .not("paypal_order_id", "is", null)
+      .not("razorpay_order_id", "is", null)
       .lt("created_at", new Date(now - 10 * 60_000).toISOString())
-      .gt("created_at", new Date(now - 3 * 3600_000).toISOString())
+      .gt("created_at", new Date(now - 3 * 86_400_000).toISOString())
       .order("created_at", { ascending: true })
       .limit(50);
     for (const order of pending ?? []) {
       summary.checked++;
       try {
-        let ppOrder = await getOrder(order.paypal_order_id!);
-        if (ppOrder.status === "APPROVED") ppOrder = await captureOrder(ppOrder.id);
-        const capture = completedCapture(ppOrder);
-        if (capture) {
-          const result = await recordPayPalCapture(ppOrder.id, capture);
+        const captured = (await orderPayments(order.razorpay_order_id!)).find((p) => p.status === "captured");
+        if (captured) {
+          const result = await recordCapturedPayment(captured);
           if (result?.newly_paid) {
             summary.recovered++;
             await runPostPaymentTasks(result.order_id);
@@ -53,8 +50,40 @@ async function reconcile() {
         }
       } catch (e) {
         summary.errors++;
-        console.error(`[reconcile] paypal order ${order.id}:`, (e as Error).message);
+        console.error(`[reconcile] order ${order.id}:`, (e as Error).message);
       }
+    }
+
+    // 1b. Refunds from the last 3 days (including ones made in Razorpay's
+    //     dashboard) whose webhook never arrived. record_refund is idempotent
+    //     and ignores payments that aren't ours.
+    const from = Math.floor((now - 3 * 86_400_000) / 1000);
+    for (let skip = 0; skip < 500; skip += 100) {
+      let items;
+      try {
+        items = await listRefunds(from, skip);
+      } catch (e) {
+        summary.errors++;
+        console.error("[reconcile] list refunds:", (e as Error).message);
+        break;
+      }
+      for (const refund of items) {
+        const notes = refund.notes && !Array.isArray(refund.notes) ? refund.notes : {};
+        const { error } = await admin.rpc("record_refund", {
+          p_razorpay_refund_id: refund.id,
+          p_razorpay_payment_id: refund.payment_id,
+          p_amount_paise: refund.amount,
+          p_status: refund.status,
+          p_reason: notes.reason ?? null,
+        });
+        if (error) {
+          summary.errors++;
+          console.error(`[reconcile] refund ${refund.id}:`, error.message);
+        } else {
+          summary.refundsSynced++;
+        }
+      }
+      if (items.length < 100) break;
     }
   }
 

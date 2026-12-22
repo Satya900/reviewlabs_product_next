@@ -11,7 +11,7 @@ const labels: Record<LedgerEntry["entry_type"], string> = {
   payout: "Payout",
   payout_reversal: "Payout returned",
   adjustment: "Adjustment",
-  direct_settlement: "Paid to PayPal",
+  direct_settlement: "Paid to your PayPal",
 };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 

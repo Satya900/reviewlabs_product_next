@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { createCreatorAccount, grantCreatorPlan, markEmailVerified, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
+import { createCreatorAccount, grantCreatorPlan, markEmailVerified, refundOrder, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
 import { COUNTRIES } from "@/lib/countries";
 import Link from "next/link";
 import { Button, Field, FormMessage, Notice, buttonClass, cx, inputClass } from "@/components/ui";
@@ -152,6 +152,31 @@ export function CountryForm({ creatorId, country }: { creatorId: string; country
         </select>
       </Field>
       <Button loading={pending} type="submit" variant="secondary" disabled={pending}>{pending ? "Saving" : "Save"}</Button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+// Refunds a paid order through Razorpay, in full or in part.
+export function RefundForm({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(refundOrder, null);
+  if (!open) {
+    return <button type="button" onClick={() => setOpen(true)} className="link text-[14px]">Refund</button>;
+  }
+  return (
+    <form
+      action={action}
+      onSubmit={(e) => { if (!confirm("Issue this refund through Razorpay?")) e.preventDefault(); }}
+      className="w-48 space-y-2"
+    >
+      <input type="hidden" name="order_id" value={orderId} />
+      <input name="amount" placeholder="Amount, blank for full" className={inputClass} />
+      <input name="reason" placeholder="Reason" className={inputClass} />
+      <div className="flex gap-2">
+        <Button loading={pending} type="submit" variant="danger" disabled={pending} className="px-3 py-1">{pending ? "Wait" : "Refund"}</Button>
+        <Button type="button" variant="secondary" onClick={() => setOpen(false)} className="px-3 py-1">Cancel</Button>
+      </div>
       <FormMessage state={state} />
     </form>
   );

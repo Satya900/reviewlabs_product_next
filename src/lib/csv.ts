@@ -37,7 +37,7 @@ export function ordersToCsv(orders: (Order & { creator_email?: string })[], incl
     "Add-on price",
     "Paid",
     "Status",
-    "PayPal transaction ID",
+    "Payment ID",
     "Paid at (IST)",
     "Checkout answers",
   ];
@@ -57,7 +57,7 @@ export function ordersToCsv(orders: (Order & { creator_email?: string })[], incl
     o.offer_title ? amount(o.offer_price_paise ?? 0) : "",
     amount(o.amount_paise),
     ("stage" in o && typeof o.stage === "string" ? STAGE_LABEL[o.stage as Stage] ?? o.status : o.status),
-    o.paypal_capture_id ?? "",
+    o.razorpay_payment_id ?? o.paypal_capture_id ?? "",
     o.paid_at ? istFmt.format(new Date(o.paid_at)) : "",
     Object.entries(o.form_responses ?? {}).map(([k, v]) => `${k}: ${v}`).join("; "),
   ]);

@@ -9,6 +9,8 @@ import { isValidGstin } from "@/lib/gst";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { isCountryCode } from "@/lib/countries";
+import { formatMoney, rupeesToPaise } from "@/lib/money";
+import { refundPayment } from "@/lib/razorpay";
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -169,4 +171,55 @@ export async function decideAutodmAccess(creatorId: string, status: "invited" | 
   }
   revalidatePath("/admin/autodm");
   return { ok: status === "invited" ? "Marked invited and emailed." : "Declined." };
+}
+
+// ---------------------------------------------------------------- refunds
+
+const refundSchema = z.object({
+  order_id: z.uuid(),
+  amount: z.string().optional(),
+  reason: z.string().trim().max(200).optional(),
+});
+
+// Refunds a buyer through Razorpay. The ledger line (taken off the creator's
+// balance) is written once Razorpay processes it, here or by the webhook.
+export async function refundOrder(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = refundSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid input" };
+  const db = createAdminClient();
+
+  const { data: order } = await db
+    .from("orders")
+    .select("id, amount_paise, currency, status, provider, razorpay_payment_id, refunds(amount_paise, status)")
+    .eq("id", parsed.data.order_id)
+    .single();
+  // Older PayPal orders went to the creator's own PayPal; only they can refund those.
+  if (order?.provider === "paypal") return { error: "This was paid to the creator's PayPal. The creator refunds it from their PayPal account." };
+  if (!order?.razorpay_payment_id || !["paid", "partially_refunded"].includes(order.status)) {
+    return { error: "Only paid orders can be refunded" };
+  }
+
+  const alreadyRefunded = (order.refunds ?? [])
+    .filter((r: { status: string }) => r.status !== "failed")
+    .reduce((sum: number, r: { amount_paise: number }) => sum + r.amount_paise, 0);
+  const refundable = order.amount_paise - alreadyRefunded;
+  const amount = parsed.data.amount ? rupeesToPaise(parsed.data.amount) : refundable;
+  if (!amount || amount <= 0 || amount > refundable) return { error: `You can refund up to ${formatMoney(refundable, order.currency)}` };
+
+  try {
+    const refund = await refundPayment(order.razorpay_payment_id, amount, { reason: parsed.data.reason || "Refund by admin", order_id: order.id });
+    const { error } = await db.rpc("record_refund", {
+      p_razorpay_refund_id: refund.id,
+      p_razorpay_payment_id: order.razorpay_payment_id,
+      p_amount_paise: refund.amount ?? amount,
+      p_status: refund.status === "processed" ? "processed" : "pending",
+      p_reason: parsed.data.reason || null,
+    });
+    if (error) return { error: `Refund created at Razorpay (${refund.id}) but not recorded: ${error.message}. The webhook will retry.` };
+  } catch (e) {
+    return { error: (e as Error).message || "Refund failed" };
+  }
+  revalidatePath("/admin/orders");
+  return { ok: "Refund started" };
 }

@@ -28,7 +28,7 @@ export const getPublicPage = cache(async (slug: string) => {
   const hasPlan = tier !== "none";
   // Pro features: add-on offer, coupons, no "Made with Reviewlabs" badge.
   const pro = tier === "pro";
-  const { data: seller } = await admin.from("profiles").select("name, paypal_merchant_id").eq("id", page.creator_id).maybeSingle();
+  const { data: seller } = await admin.from("profiles").select("name").eq("id", page.creator_id).maybeSingle();
 
   return {
     page,
@@ -43,8 +43,6 @@ export const getPublicPage = cache(async (slug: string) => {
     sellerName: (seller?.name as string | null) || "the seller",
     // Without a plan or trial the store is offline: the page shows but takes no
     // orders. (Paid buyers' thank-you and download pages keep working.)
-    // USD stores take payment only once the creator has connected PayPal.
-    storeLive: hasPlan && (page.currency !== "USD" || !!seller?.paypal_merchant_id),
-    paypalMerchantId: page.currency === "USD" ? ((seller?.paypal_merchant_id as string | null) ?? null) : null,
+    storeLive: hasPlan,
   };
 });

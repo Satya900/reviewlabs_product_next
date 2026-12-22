@@ -106,8 +106,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       if (error) console.error("[signup] attribution", error.message);
     });
   }
-  // Step 2: connect the PayPal account buyers pay (skippable), then the dashboard.
-  redirect("/dashboard/setup/paypal?welcome=1");
+  redirect("/dashboard");
 }
 
 // ---------------------------------------------------------------- sign in
