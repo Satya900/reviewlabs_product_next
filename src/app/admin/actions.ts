@@ -11,6 +11,7 @@ import { env } from "@/lib/env";
 import { isCountryCode } from "@/lib/countries";
 import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { refundPayment } from "@/lib/razorpay";
+import { payCreator, recordManualPayout } from "@/lib/payouts";
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -222,4 +223,49 @@ export async function refundOrder(_prev: ActionState, formData: FormData): Promi
   }
   revalidatePath("/admin/orders");
   return { ok: "Refund started" };
+}
+
+// ---------------------------------------------------------------- payouts
+
+const manualPayoutSchema = z.object({
+  creator_id: z.uuid(),
+  amount: z.string().min(1),
+  utr: z.string().trim().min(6, "Enter the bank reference (UTR)").max(40),
+});
+
+// Records a payout the admin sent by bank transfer, then emails the creator.
+export async function markPayoutPaid(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = manualPayoutSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  const amount = rupeesToPaise(parsed.data.amount);
+  if (!amount || amount <= 0) return { error: "Enter the amount you sent" };
+  const result = await recordManualPayout(parsed.data.creator_id, amount, parsed.data.utr, admin.id);
+  if (!result.ok) return { error: result.reason };
+  revalidatePath("/admin/payouts");
+  return { ok: "Recorded. The creator has been emailed." };
+}
+
+// Pays the creator's payable balance now through RazorpayX.
+export async function payCreatorNow(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const creatorId = String(formData.get("creator_id") ?? "");
+  if (!z.uuid().safeParse(creatorId).success) return { error: "Invalid creator" };
+  const result = await payCreator(creatorId, { createdBy: admin.id });
+  if (!result.ok) return { error: result.reason };
+  revalidatePath("/admin/payouts");
+  return { ok: `${formatMoney(result.amountPaise, "INR")} ${result.status === "processed" ? "sent" : "on its way"}.` };
+}
+
+// Stops (or restarts) a creator's payouts, for example while checking their details.
+export async function setPayoutsPaused(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const creatorId = String(formData.get("creator_id") ?? "");
+  if (!z.uuid().safeParse(creatorId).success) return { error: "Invalid creator" };
+  const paused = formData.get("paused") === "true";
+  const { error } = await createAdminClient().from("profiles").update({ payouts_paused: paused }).eq("id", creatorId);
+  if (error) return { error: "Couldn't save right now." };
+  revalidatePath("/admin/payouts");
+  revalidatePath(`/admin/creators/${creatorId}`);
+  return { ok: paused ? "Payouts paused." : "Payouts restarted." };
 }

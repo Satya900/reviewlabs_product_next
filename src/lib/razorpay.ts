@@ -159,6 +159,12 @@ export function verifySubscriptionSignature(paymentId: string, subscriptionId: s
   return safeEqualHex(expected, signature);
 }
 
+// RazorpayX webhooks are signed the same way, with the secret set in RazorpayX.
+export function verifyPayoutWebhookSignature(rawBody: string, signature: string): boolean {
+  const expected = crypto.createHmac("sha256", env.razorpayxWebhookSecret()).update(rawBody).digest("hex");
+  return safeEqualHex(expected, signature);
+}
+
 // Webhook signature: HMAC_SHA256(raw body, webhook secret).
 export function verifyWebhookSignature(rawBody: string, signature: string): boolean {
   const expected = crypto.createHmac("sha256", env.razorpayWebhookSecret()).update(rawBody).digest("hex");

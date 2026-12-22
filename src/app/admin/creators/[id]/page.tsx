@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/money";
 import { PageTitle, Panel, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import type { LedgerEntry } from "@/lib/types";
-import { CountryForm, EmailVerificationControls, PlanForm } from "../../forms";
+import { CountryForm, EmailVerificationControls, PausePayoutsForm, PlanForm } from "../../forms";
 import { subscriptionProvider } from "@/lib/plans";
 import { currentTier } from "@/lib/plans";
 import { hasCreatorPlan } from "@/lib/plans";
@@ -54,6 +54,20 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
       <Panel title="Country">
         <p className="mb-4 text-[14px] text-body">{p.phone ? `Phone ${p.phone}. ` : ""}Changing the country doesn&apos;t move an existing subscription.</p>
         <CountryForm creatorId={p.id} country={p.residence_country} />
+      </Panel>
+      <Panel title="Payouts" aside={p.payouts_paused ? <Badge status="failed" label="Paused" /> : null}>
+        <div className="mb-4 space-y-1 text-[14px] text-body">
+          <p>PAN: <span className="font-mono">{p.pan ?? "not added"}</span></p>
+          <p>
+            Pays to:{" "}
+            {p.payout_account_number
+              ? `${p.payout_account_name}, A/c ${p.payout_account_number}, ${p.payout_ifsc}${p.payout_bank_name ? ` (${p.payout_bank_name})` : ""}`
+              : p.payout_upi
+                ? `UPI ${p.payout_upi}`
+                : "no bank account or UPI added"}
+          </p>
+        </div>
+        <PausePayoutsForm creatorId={p.id} paused={Boolean(p.payouts_paused)} />
       </Panel>
       <h2 className="text-[20px] font-semibold">Ledger</h2>
       <LedgerTable entries={(entries ?? []) as LedgerEntry[]} currency="INR" />

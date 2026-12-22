@@ -27,6 +27,12 @@ export const env = {
   razorpayEnabled: () => Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
   razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
     required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
+  // RazorpayX (weekly creator payouts) has its own API keys. Until the account
+  // number is set, payouts are made by hand from the admin panel.
+  razorpayxAccountNumber: () => process.env.RAZORPAYX_ACCOUNT_NUMBER || null,
+  razorpayxKeyId: () => required("RAZORPAYX_KEY_ID"),
+  razorpayxKeySecret: () => required("RAZORPAYX_KEY_SECRET"),
+  razorpayxWebhookSecret: () => required("RAZORPAYX_WEBHOOK_SECRET"),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),
