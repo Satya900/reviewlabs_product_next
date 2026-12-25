@@ -1,5 +1,5 @@
 import { site } from "./site.ts";
-import { planPrices } from "./plans.ts";
+import { PLAN_PRICES } from "./plans.ts";
 
 // Schema.org JSON-LD for search engines and AI answers, serialised for a
 // <script type="application/ld+json"> tag.
@@ -46,7 +46,7 @@ export function softwareJsonLd(): string {
   const offers = (["creator", "pro"] as const).map((tier) => ({
     "@type": "Offer",
     name: `${tier === "pro" ? "Pro" : "Creator"} plan, monthly`,
-    price: (planPrices("USD")[tier].month / 100).toFixed(2),
+    price: (PLAN_PRICES[tier].month / 100).toFixed(2),
     priceCurrency: "USD",
     url: `${BASE}/pricing`,
   }));

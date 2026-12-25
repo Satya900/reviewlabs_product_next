@@ -16,22 +16,13 @@ export type Interval = "month" | "year";
 // What a creator can use right now. "trial" = Creator features within TRIAL_LIMITS.
 export type CurrentTier = Tier | "trial" | "none";
 
-// Every plan is a Razorpay subscription. Creators in India pay in rupees (GST
-// included, UPI AutoPay or card); everyone else pays in US dollars by card.
-export type PlanCurrency = "USD" | "INR";
-export const planCurrency = (p: { residence_country?: string | null }): PlanCurrency => (p.residence_country === "IN" ? "INR" : "USD");
-
+// Every plan is a Razorpay subscription in US dollars, for every creator
+// wherever they live, paid by card. Prices include any tax we must charge.
 // In US cents.
 export const PLAN_PRICES: Record<Tier, Record<Interval, number>> = {
   creator: { month: site.creatorMonthlyCents, year: site.creatorYearlyCents },
   pro: { month: site.proMonthlyCents, year: site.proYearlyCents },
 };
-// In paise, GST included.
-export const PLAN_PRICES_INR: Record<Tier, Record<Interval, number>> = {
-  creator: { month: site.creatorMonthlyPaise, year: site.creatorYearlyPaise },
-  pro: { month: site.proMonthlyPaise, year: site.proYearlyPaise },
-};
-export const planPrices = (currency: PlanCurrency = "USD") => (currency === "INR" ? PLAN_PRICES_INR : PLAN_PRICES);
 export const TRIAL_DAYS = site.trialDays;
 // What the trial includes (the database enforces the same numbers, migration 0035).
 export const TRIAL_LIMITS = { pages: 1, leadMagnets: 1 } as const;
@@ -39,11 +30,9 @@ export const TRIAL_LIMITS = { pages: 1, leadMagnets: 1 } as const;
 // buyer's card).
 export const GATEWAY_FEE_LABEL = "Gateway charge at cost";
 
-const money = (minor: number, currency: PlanCurrency) =>
-  currency === "INR" ? `₹${(minor / 100).toLocaleString("en-IN")}` : `$${(minor / 100).toLocaleString("en-US")}`;
-export const priceLabel = (tier: Tier, interval: Interval, currency: PlanCurrency = "USD") => money(planPrices(currency)[tier][interval], currency);
-export const yearlySaving = (tier: Tier, currency: PlanCurrency = "USD") =>
-  money(planPrices(currency)[tier].month * 12 - planPrices(currency)[tier].year, currency);
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
+export const priceLabel = (tier: Tier, interval: Interval) => money(PLAN_PRICES[tier][interval]);
+export const yearlySaving = (tier: Tier) => money(PLAN_PRICES[tier].month * 12 - PLAN_PRICES[tier].year);
 export const planName = (tier: Tier) => (tier === "pro" ? "Pro" : "Creator");
 
 const GRACE_MS = 3 * 86_400_000;
@@ -107,18 +96,10 @@ export function inUnpaidTrial(p: { trial_ends_at?: string | null }, now = Date.n
 // whole dollars (at least $1). Pro then renews at full price on the same date
 // Creator would have, so the billing date never moves. Free while the Creator
 // plan hasn't been charged yet (still in the trial).
-// The same in rupees (at least ₹1) for creators billed through Razorpay.
-export function upgradeQuote(
-  interval: Interval,
-  periodEnd: Date,
-  now = Date.now(),
-  unpaid = false,
-  currency: PlanCurrency = "USD",
-): { paise: number; daysLeft: number } {
+export function upgradeQuote(interval: Interval, periodEnd: Date, now = Date.now(), unpaid = false): { paise: number; daysLeft: number } {
   const periodMs = (interval === "year" ? 365 : 30) * 86_400_000;
   const left = Math.min(Math.max(periodEnd.getTime() - now, 0), periodMs);
-  const prices = planPrices(currency);
-  const diff = prices.pro[interval] - prices.creator[interval];
+  const diff = PLAN_PRICES.pro[interval] - PLAN_PRICES.creator[interval];
   const paise = unpaid ? 0 : Math.max(100, Math.ceil((diff * left) / periodMs / 100) * 100);
   return { paise, daysLeft: Math.ceil(left / 86_400_000) };
 }

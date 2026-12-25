@@ -8,7 +8,6 @@ import * as razorpay from "@/lib/razorpay";
 import {
   canUpgradeInOneClick,
   currentTier,
-  planCurrency,
   planName,
   upgradeQuote,
   type Interval,
@@ -29,8 +28,8 @@ const checkoutFor = (subscriptionId: string, p: { name: string | null; email: st
   phone: p.phone ?? "",
 });
 
-// Creates a Razorpay subscription for Creator or Pro, in the creator's plan
-// currency, authorised in Razorpay Checkout, then /api/billing/verify-razorpay.
+// Creates a Razorpay subscription for Creator or Pro, in US dollars,
+// authorised in Razorpay Checkout, then /api/billing/verify-razorpay.
 // During the trial, billing starts when the trial ends, so no trial days are lost.
 export async function startSubscription(tier: Tier, interval: Interval): Promise<StartResult> {
   const profile = await requireCreator();
@@ -47,13 +46,12 @@ export async function startSubscription(tier: Tier, interval: Interval): Promise
   const trialEnd = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null;
   const startsAfterTrial = now === "trial" && !!trialEnd && trialEnd.getTime() - Date.now() > 3600_000;
 
-  const currency = planCurrency(profile);
   try {
     const sub = await razorpay.createSubscription({
-      planId: env.razorpayPlanId(tier, interval, currency),
+      planId: env.razorpayPlanId(tier, interval),
       interval,
       startAt: startsAfterTrial ? trialEnd! : undefined,
-      notes: { creator_id: profile.id, product: "reviewlabs_plan", tier, interval, currency, after_trial: startsAfterTrial ? "yes" : "no" },
+      notes: { creator_id: profile.id, product: "reviewlabs_plan", tier, interval, currency: "USD", after_trial: startsAfterTrial ? "yes" : "no" },
     });
     await createAdminClient()
       .from("profiles")
@@ -141,21 +139,20 @@ async function startRazorpayUpgrade(profile: Awaited<ReturnType<typeof requireCr
     const renews = new Date(renewsAt * 1000);
     // Razorpay needs the new start in the future; a renewal minutes away is about to charge anyway.
     if (renews.getTime() - Date.now() < 30 * 60_000) return { error: "Your Creator plan renews in the next few minutes. Please try again in an hour." };
-    const currency = planCurrency(profile);
-    const quote = upgradeQuote(interval, renews, Date.now(), unpaid, currency);
+    const quote = upgradeQuote(interval, renews, Date.now(), unpaid);
 
     if (profile.pending_subscription_id) await razorpay.cancelSubscription(profile.pending_subscription_id, false).catch(() => null);
     const sub = await razorpay.createSubscription({
-      planId: env.razorpayPlanId("pro", interval, currency),
+      planId: env.razorpayPlanId("pro", interval),
       interval,
       startAt: renews,
-      upfront: quote.paise ? { name: "Upgrade to Pro (prorated)", paise: quote.paise, currency } : undefined,
+      upfront: quote.paise ? { name: "Upgrade to Pro (prorated)", paise: quote.paise, currency: "USD" } : undefined,
       notes: {
         creator_id: profile.id,
         product: "reviewlabs_plan",
         tier: "pro",
         interval,
-        currency,
+        currency: "USD",
         upgrade: "yes",
         after_trial: unpaid ? "yes" : "no",
         from_subscription: profile.subscription_id!,

@@ -36,7 +36,7 @@ const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your full name").max(80),
   email,
   password,
-  // Decides their plan's currency (rupees in India, US dollars elsewhere).
+  // Decides the tax on their plan invoices (GST in India, export elsewhere).
   country: z.string().trim().toUpperCase().refine(isCountryCode, "Choose the country you live in"),
   handle: z.string().trim().toLowerCase(),
   phone: z.string().max(30),

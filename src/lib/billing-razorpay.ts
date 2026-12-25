@@ -2,18 +2,16 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { emailInvoicesSoon } from "@/lib/invoices";
-import { planPrices, type PlanCurrency } from "@/lib/plans";
+import { PLAN_PRICES } from "@/lib/plans";
 import { cancelSubscription, getSubscription, noteValue, subscriptionPayments, type RazorpaySubscription } from "@/lib/razorpay";
 
-// Plan billing through Razorpay subscriptions, in rupees for creators in India
-// and in US dollars for everyone else. Razorpay is the source of truth:
+// Plan billing through Razorpay subscriptions, in US dollars. Razorpay is the
+// source of truth:
 // Checkout, the webhook and the reconcile job all call syncRazorpaySubscription.
 
 const toIso = (unix?: number | null) => (unix ? new Date(unix * 1000).toISOString() : null);
 const tierOf = (sub: RazorpaySubscription): "creator" | "pro" => (noteValue(sub, "tier") === "pro" ? "pro" : "creator");
 const intervalOf = (sub: RazorpaySubscription): "month" | "year" => (noteValue(sub, "interval") === "year" ? "year" : "month");
-// Subscriptions from before US dollar plans have no currency note: rupees.
-const currencyOf = (sub: RazorpaySubscription): PlanCurrency => (noteValue(sub, "currency") === "USD" ? "USD" : "INR");
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
 type Owner = { id: string; subscription_id: string | null; pending_subscription_id: string | null; plan_status: string; plan_current_period_end: string | null };
@@ -41,8 +39,9 @@ export async function recordRazorpayPlanPayment(sub: RazorpaySubscription, payme
   const owner = await ownerOf(sub.id);
   if (!owner) return;
   // An upgrade's upfront part isn't a plan price; say what it was for.
-  const currency = payment.currency === "USD" || payment.currency === "INR" ? payment.currency : currencyOf(sub);
-  const regular = payment.amount === planPrices(currency)[tierOf(sub)][intervalOf(sub)];
+  // Subscriptions from before US dollar plans were in rupees.
+  const currency = payment.currency ?? (noteValue(sub, "currency") === "USD" ? "USD" : "INR");
+  const regular = currency === "USD" && payment.amount === PLAN_PRICES[tierOf(sub)][intervalOf(sub)];
   const { error } = await createAdminClient().from("subscription_payments").upsert(
     {
       creator_id: owner.id,

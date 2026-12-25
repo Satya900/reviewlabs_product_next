@@ -6,7 +6,7 @@ import { cancelSubscription, saveBillingDetails, setResidenceCountry, startSubsc
 import { Button, Field, FormMessage, cx, inputClass, textareaClass } from "@/components/ui";
 import { GST_STATES } from "@/lib/gst";
 import { COUNTRIES } from "@/lib/countries";
-import type { Interval, PlanCurrency, Tier } from "@/lib/plans";
+import type { Interval, Tier } from "@/lib/plans";
 
 type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void };
 
@@ -22,9 +22,8 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-// Starts a plan payment: Razorpay Checkout opens here for a card mandate (or
-// UPI AutoPay for plans in rupees), then /api/billing/verify-razorpay turns the
-// plan on.
+// Starts a plan payment: Razorpay Checkout opens here for a card mandate, then
+// /api/billing/verify-razorpay turns the plan on.
 function usePlanCheckout(start: () => Promise<{ error?: string; razorpay?: RazorpayCheckout }>, describe: string) {
   const router = useRouter();
   const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
@@ -104,7 +103,7 @@ export function CancelButton({ planLabel }: { planLabel: string }) {
 export type PlanCard = { tier: Tier; prices: Record<Interval, string>; saving: string; features: string[] };
 
 // Creator and Pro side by side, with one monthly / yearly switch for both.
-export function PlanPicker({ plans, inTrial, currency }: { plans: PlanCard[]; inTrial: boolean; currency: PlanCurrency }) {
+export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boolean }) {
   const [interval, setInterval] = useState<Interval>("year");
   return (
     <div className="space-y-6">
@@ -156,7 +155,7 @@ export function PlanPicker({ plans, inTrial, currency }: { plans: PlanCard[]; in
         })}
       </div>
       <p className="text-center text-[13px] text-muted">
-        {currency === "INR" ? "Billed in rupees through Razorpay (UPI AutoPay or card), GST included." : "Billed in US dollars by card through Razorpay."}{" "}
+        Billed in US dollars by card through Razorpay. Prices include any tax we must charge.{" "}
         {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
       </p>
     </div>

@@ -145,7 +145,7 @@ export function CountryForm({ creatorId, country }: { creatorId: string; country
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="creator_id" value={creatorId} />
-      <Field label="Country of residence" hint="Plans are in rupees in India and US dollars everywhere else.">
+      <Field label="Country of residence" hint="Decides the tax on their plan invoices: GST in India, export elsewhere.">
         <select name="country" defaultValue={country ?? ""} required className={inputClass}>
           <option value="">Not set</option>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

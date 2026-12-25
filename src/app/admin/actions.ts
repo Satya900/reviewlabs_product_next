@@ -37,8 +37,8 @@ export async function grantCreatorPlan(_prev: ActionState, formData: FormData): 
 }
 
 
-// Country of residence: decides their plan's currency (rupees in India, US
-// dollars elsewhere). Changing it doesn't move an existing subscription.
+// Country of residence: decides the tax on their plan invoices (GST in India,
+// export elsewhere).
 export async function setCreatorCountry(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const creatorId = String(formData.get("creator_id") ?? "");

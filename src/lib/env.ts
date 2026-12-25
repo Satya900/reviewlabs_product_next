@@ -16,10 +16,10 @@ export const env = {
   razorpayKeySecret: () => required("RAZORPAY_KEY_SECRET"),
   razorpayWebhookSecret: () => required("RAZORPAY_WEBHOOK_SECRET"),
   razorpayEnabled: () => Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-  // One subscription plan per tier, interval and currency: RAZORPAY_PLAN_PRO_YEARLY_ID
-  // (rupees) or RAZORPAY_PLAN_PRO_YEARLY_USD_ID (US dollars).
-  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year", currency: "INR" | "USD") =>
-    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}${currency === "USD" ? "_USD" : ""}_ID`),
+  // One US dollar subscription plan per tier and interval, e.g. RAZORPAY_PLAN_PRO_YEARLY_USD_ID
+  // (scripts/create-razorpay-usd-plans.mjs).
+  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
+    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_USD_ID`),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),
