@@ -4,16 +4,11 @@ import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
-import { billingReturnUrl } from "@/lib/billing";
-import { cancelSubscription as cancelPayPalSubscription, createSubscription, getSubscription } from "@/lib/paypal";
 import * as razorpay from "@/lib/razorpay";
 import {
   canUpgradeInOneClick,
   currentTier,
-  inUnpaidTrial,
   planName,
-  planProvider,
-  subscriptionProvider,
   upgradeQuote,
   type Interval,
   type Tier,
@@ -21,9 +16,9 @@ import {
 import { isValidGstin, stateName } from "@/lib/gst";
 import { isCountryCode } from "@/lib/countries";
 
-// What Razorpay Checkout needs to open for a subscription (creators in India).
+// What Razorpay Checkout needs to open for a subscription.
 export type RazorpayCheckout = { subscriptionId: string; keyId: string; name: string; email: string; phone: string };
-export type StartResult = { error?: string; approveUrl?: string; razorpay?: RazorpayCheckout };
+export type StartResult = { error?: string; razorpay?: RazorpayCheckout };
 
 const checkoutFor = (subscriptionId: string, p: { name: string | null; email: string; phone: string | null }): RazorpayCheckout => ({
   subscriptionId,
@@ -33,12 +28,9 @@ const checkoutFor = (subscriptionId: string, p: { name: string | null; email: st
   phone: p.phone ?? "",
 });
 
-const cancelUrl = () => `${env.appUrl()}/dashboard/billing?paypal=cancelled`;
-
-// Creates a subscription for Creator or Pro. Outside India: PayPal, approved on
-// PayPal's site, back to /api/billing/return. In India: Razorpay, authorised
-// in Razorpay Checkout, then /api/billing/verify-razorpay. During the trial,
-// billing starts when the trial ends, so no trial days are lost.
+// Creates a Razorpay subscription for Creator or Pro, in US dollars,
+// authorised in Razorpay Checkout, then /api/billing/verify-razorpay.
+// During the trial, billing starts when the trial ends, so no trial days are lost.
 export async function startSubscription(tier: Tier, interval: Interval): Promise<StartResult> {
   const profile = await requireCreator();
   if (profile.is_admin) return { error: "Admin accounts already have every feature." };
@@ -54,40 +46,18 @@ export async function startSubscription(tier: Tier, interval: Interval): Promise
   const trialEnd = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null;
   const startsAfterTrial = now === "trial" && !!trialEnd && trialEnd.getTime() - Date.now() > 3600_000;
 
-  if (planProvider(profile) === "razorpay") {
-    try {
-      const sub = await razorpay.createSubscription({
-        planId: env.razorpayPlanId(tier, interval),
-        interval,
-        startAt: startsAfterTrial ? trialEnd! : undefined,
-        notes: { creator_id: profile.id, product: "reviewlabs_plan", tier, interval, after_trial: startsAfterTrial ? "yes" : "no" },
-      });
-      await createAdminClient()
-        .from("profiles")
-        .update({ subscription_id: sub.id, plan_status: "created", plan_interval: interval })
-        .eq("id", profile.id);
-      return { razorpay: checkoutFor(sub.id, profile) };
-    } catch (e) {
-      console.error("[billing] create razorpay subscription", (e as Error).message);
-      return { error: "We couldn't start the subscription right now. Please try again." };
-    }
-  }
-
   try {
-    const { subscription, approveUrl } = await createSubscription({
-      planId: env.paypalPlanId(tier, interval),
-      creatorId: profile.id,
-      startTime: startsAfterTrial ? trialEnd! : undefined,
-      returnUrl: billingReturnUrl(),
-      cancelUrl: cancelUrl(),
-      email: profile.email,
-      name: profile.name,
+    const sub = await razorpay.createSubscription({
+      planId: env.razorpayPlanId(tier, interval),
+      interval,
+      startAt: startsAfterTrial ? trialEnd! : undefined,
+      notes: { creator_id: profile.id, product: "reviewlabs_plan", tier, interval, currency: "USD", after_trial: startsAfterTrial ? "yes" : "no" },
     });
     await createAdminClient()
       .from("profiles")
-      .update({ subscription_id: subscription.id, plan_status: "created", plan_interval: interval })
+      .update({ subscription_id: sub.id, plan_status: "created", plan_interval: interval })
       .eq("id", profile.id);
-    return { approveUrl };
+    return { razorpay: checkoutFor(sub.id, profile) };
   } catch (e) {
     console.error("[billing] create subscription", (e as Error).message);
     return { error: "We couldn't start the subscription right now. Please try again." };
@@ -98,15 +68,12 @@ export async function startSubscription(tier: Tier, interval: Interval): Promise
 export async function cancelSubscription(): Promise<{ error?: string; ok?: string }> {
   const profile = await requireCreator();
   if (!profile.subscription_id || (profile.plan !== "creator" && profile.plan !== "pro")) return { error: "There's no active subscription to cancel." };
+  if (!profile.subscription_id.startsWith("sub_")) return { error: "This subscription can't be changed here any more. Write to us and we'll cancel it." };
   try {
-    if (subscriptionProvider(profile.subscription_id) === "razorpay") {
-      // Billing hasn't started yet (subscribed during the trial): cancel now;
-      // access still runs to the end of the trial. Otherwise at cycle end.
-      const sub = await razorpay.getSubscription(profile.subscription_id);
-      await razorpay.cancelSubscription(profile.subscription_id, sub.status !== "authenticated");
-    } else {
-      await cancelPayPalSubscription(profile.subscription_id, "Cancelled by the creator");
-    }
+    // Billing hasn't started yet (subscribed during the trial): cancel now;
+    // access still runs to the end of the trial. Otherwise at cycle end.
+    const sub = await razorpay.getSubscription(profile.subscription_id);
+    await razorpay.cancelSubscription(profile.subscription_id, sub.status !== "authenticated");
   } catch (e) {
     console.error("[billing] cancel", (e as Error).message);
     return { error: "Couldn't cancel right now. Please try again." };
@@ -148,45 +115,17 @@ export async function saveBillingDetails(_prev: { error?: string; ok?: string } 
   return { ok: "Saved." };
 }
 
-export type UpgradeResult = { error?: string; approveUrl?: string; razorpay?: RazorpayCheckout };
+export type UpgradeResult = { error?: string; razorpay?: RazorpayCheckout };
 
 // Creator → Pro now. A new Pro subscription starts when the Creator period
-// ends, with the prorated difference charged upfront (PayPal: setup fee;
-// Razorpay: an addon). The Creator subscription stops renewing once the
-// creator approves it.
+// ends, with the prorated difference charged upfront as an addon. The Creator
+// subscription stops renewing once the creator authorises it.
 export async function startUpgrade(): Promise<UpgradeResult> {
   const profile = await requireCreator();
-  if (!canUpgradeInOneClick(profile)) return { error: "Upgrading in one click needs an active monthly or yearly Creator plan. Write to us and we'll move you to Pro." };
-  const interval = profile.plan_interval as Interval;
-  if (subscriptionProvider(profile.subscription_id!) === "razorpay") return startRazorpayUpgrade(profile, interval);
-  try {
-    const current = await getSubscription(profile.subscription_id!);
-    const renews = current.billing_info?.next_billing_time ? new Date(current.billing_info.next_billing_time) : null;
-    if (current.status !== "ACTIVE" || !renews) return { error: "Your Creator plan isn't active right now. Please try again later or write to us." };
-    // A renewal minutes away is about to charge anyway.
-    if (renews.getTime() - Date.now() < 30 * 60_000) return { error: "Your Creator plan renews in the next few minutes. Please try again in an hour." };
-    // Nothing charged on the Creator plan yet (subscribed during the trial):
-    // switch to Pro for free; Pro's first charge is on the same date.
-    const quote = upgradeQuote(interval, renews, Date.now(), !current.billing_info?.last_payment && inUnpaidTrial(profile));
-
-    // A previous upgrade the creator didn't finish: drop it first.
-    if (profile.pending_subscription_id) await cancelPayPalSubscription(profile.pending_subscription_id, "Upgrade not completed").catch(() => null);
-    const { subscription, approveUrl } = await createSubscription({
-      planId: env.paypalPlanId("pro", interval),
-      creatorId: profile.id,
-      startTime: renews,
-      setupFee: quote.paise ? { minor: quote.paise, currency: "USD" } : undefined,
-      returnUrl: billingReturnUrl(),
-      cancelUrl: cancelUrl(),
-      email: profile.email,
-      name: profile.name,
-    });
-    await createAdminClient().from("profiles").update({ pending_subscription_id: subscription.id }).eq("id", profile.id);
-    return { approveUrl };
-  } catch (e) {
-    console.error("[billing] start upgrade", (e as Error).message);
-    return { error: "We couldn't start the upgrade right now. Please try again." };
+  if (!canUpgradeInOneClick(profile) || !profile.subscription_id?.startsWith("sub_")) {
+    return { error: "Upgrading in one click needs an active monthly or yearly Creator plan. Write to us and we'll move you to Pro." };
   }
+  return startRazorpayUpgrade(profile, profile.plan_interval as Interval);
 }
 
 async function startRazorpayUpgrade(profile: Awaited<ReturnType<typeof requireCreator>>, interval: Interval): Promise<UpgradeResult> {
@@ -200,19 +139,20 @@ async function startRazorpayUpgrade(profile: Awaited<ReturnType<typeof requireCr
     const renews = new Date(renewsAt * 1000);
     // Razorpay needs the new start in the future; a renewal minutes away is about to charge anyway.
     if (renews.getTime() - Date.now() < 30 * 60_000) return { error: "Your Creator plan renews in the next few minutes. Please try again in an hour." };
-    const quote = upgradeQuote(interval, renews, Date.now(), unpaid, "INR");
+    const quote = upgradeQuote(interval, renews, Date.now(), unpaid);
 
     if (profile.pending_subscription_id) await razorpay.cancelSubscription(profile.pending_subscription_id, false).catch(() => null);
     const sub = await razorpay.createSubscription({
       planId: env.razorpayPlanId("pro", interval),
       interval,
       startAt: renews,
-      upfront: quote.paise ? { name: "Upgrade to Pro (prorated)", paise: quote.paise } : undefined,
+      upfront: quote.paise ? { name: "Upgrade to Pro (prorated)", paise: quote.paise, currency: "USD" } : undefined,
       notes: {
         creator_id: profile.id,
         product: "reviewlabs_plan",
         tier: "pro",
         interval,
+        currency: "USD",
         upgrade: "yes",
         after_trial: unpaid ? "yes" : "no",
         from_subscription: profile.subscription_id!,

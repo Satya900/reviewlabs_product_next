@@ -83,6 +83,3 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-export function isEmptyRichText(html: string): boolean {
-  return htmlToText(html) === "" && !/<img\s/i.test(html ?? "");
-}

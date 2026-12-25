@@ -60,7 +60,7 @@ export async function importFromSuperprofile(raw: unknown, ownsPage: boolean): P
   const notes = [...plan.notes];
   // Superprofile prices are in rupees and Reviewlabs sells in US dollars, so
   // prices aren't carried over: the page starts at $9 and the add-on at $5.
-  if (plan.pricePaise) notes.push("Superprofile prices are in rupees. Set your price in US dollars in the editor before publishing.");
+  if (plan.pricePaise) notes.push("Prices aren't converted. Set your price in US dollars in the editor before publishing.");
   const supabase = await createClient();
 
   // 1. The page itself, as a draft. Plan limits are enforced by the database.

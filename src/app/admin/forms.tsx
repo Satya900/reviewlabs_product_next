@@ -21,7 +21,7 @@ export function PlanForm({ creatorId, onPaidPlan, hasSubscription }: { creatorId
               <option value="pro">Pro (with AutoDM)</option>
             </select>
           </Field>
-          <Field label="For (days)" hint="No PayPal charge.">
+          <Field label="For (days)" hint="Nothing is charged.">
             <input name="days" defaultValue="30" inputMode="numeric" className={inputClass} />
           </Field>
         </div>
@@ -32,7 +32,7 @@ export function PlanForm({ creatorId, onPaidPlan, hasSubscription }: { creatorId
       </form>
       {onPaidPlan && (
         <div className="space-y-2 border-t border-hairline pt-4">
-          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in PayPal or Razorpay too, or it keeps charging.</p>}
+          {hasSubscription && <p className="text-[13px] text-muted">This only changes our records. Cancel the subscription in Razorpay too, or it keeps charging.</p>}
           <Button
             type="button"
             variant="danger"
@@ -145,7 +145,7 @@ export function CountryForm({ creatorId, country }: { creatorId: string; country
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="creator_id" value={creatorId} />
-      <Field label="Country of residence" hint="India pays plans through Razorpay, everywhere else through PayPal.">
+      <Field label="Country of residence" hint="Decides the tax on their plan invoices: GST in India, export elsewhere.">
         <select name="country" defaultValue={country ?? ""} required className={inputClass}>
           <option value="">Not set</option>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

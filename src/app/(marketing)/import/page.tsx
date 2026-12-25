@@ -125,7 +125,7 @@ export default function ImportGuide() {
           <ol className="space-y-3">
             {[
               ["Upload your product file", "PDFs, ZIPs, sheets, presets: whatever buyers get. Up to 10 MB files are also attached to the receipt email."],
-              ["Set your price", "Superprofile prices are in rupees and Reviewlabs sells in US dollars, so you set the price yourself in the editor."],
+              ["Set your price", "Reviewlabs sells in US dollars, so you set the price yourself in the editor instead of converting it."],
               ["Turn on the add-on offer", "If you had one, upload its file and switch it on."],
               ["Preview and set it Live", "Look it over on the phone preview, then set the page to Live and share the link."],
             ].map(([t, b]) => (
@@ -174,7 +174,7 @@ export default function ImportGuide() {
               { q: "Why save the page instead of pasting the link?", a: "Superprofile's pages are protected against automated access, and we respect that. Saving the page from your own browser, where you can already see it, means we never visit Superprofile on your behalf and never need your Superprofile login." },
               { q: "What happens to my Superprofile page?", a: "Nothing. Importing only reads the saved file. Your Superprofile page, buyers and sales stay as they are until you decide to switch it off." },
               { q: "The importer says my file isn't a Superprofile page.", a: "Make sure you saved the product page itself (superprofile.bio/vp/…), not your profile or the checkout. Upload the .html file, not the folder next to it, a .mhtml single file or a Safari Web Archive." },
-              { q: "Why doesn't my price come over?", a: "Superprofile prices are in rupees and Reviewlabs sells in US dollars. The draft starts at $9 and the importer reminds you to set your price before you publish." },
+              { q: "Why doesn't my price come over?", a: "Reviewlabs sells in US dollars, so prices are not converted. The draft starts at $9 and the importer reminds you to set your price before you publish." },
               { q: "Can you do it for me instead?", a: <>Yes. <a href={migrateHref} className="link">Email us your Superprofile link</a> and we&apos;ll move your products, covers and files for you, free.</> },
             ]}
           />

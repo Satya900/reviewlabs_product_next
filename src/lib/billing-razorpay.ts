@@ -2,11 +2,11 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { emailInvoicesSoon } from "@/lib/invoices";
-import { PLAN_PRICES_INR } from "@/lib/plans";
+import { PLAN_PRICES } from "@/lib/plans";
 import { cancelSubscription, getSubscription, noteValue, subscriptionPayments, type RazorpaySubscription } from "@/lib/razorpay";
 
-// Plan billing in rupees through Razorpay, for creators in India. The same
-// model as PayPal plans (billing.ts): Razorpay is the source of truth, and
+// Plan billing through Razorpay subscriptions, in US dollars. Razorpay is the
+// source of truth:
 // Checkout, the webhook and the reconcile job all call syncRazorpaySubscription.
 
 const toIso = (unix?: number | null) => (unix ? new Date(unix * 1000).toISOString() : null);
@@ -26,8 +26,10 @@ async function ownerOf(subscriptionId: string): Promise<Owner | null> {
 }
 
 // Records one plan payment. Idempotent by Razorpay's payment id; the database
-// issues the GST invoice with it.
-export async function recordRazorpayPlanPayment(sub: RazorpaySubscription, payment: { id: string; amount: number; status: string; created_at?: number }) {
+// issues the tax invoice with it.
+type PlanPayment = { id: string; amount: number; currency?: string; status: string; created_at?: number };
+
+export async function recordRazorpayPlanPayment(sub: RazorpaySubscription, payment: PlanPayment) {
   if (payment.status !== "captured" && payment.status !== "authorized") return;
   // Subscribed (or upgraded) during the trial: billing starts when the trial
   // ends, so the payment Checkout returns is Razorpay's autopay authorisation
@@ -37,16 +39,18 @@ export async function recordRazorpayPlanPayment(sub: RazorpaySubscription, payme
   const owner = await ownerOf(sub.id);
   if (!owner) return;
   // An upgrade's upfront part isn't a plan price; say what it was for.
-  const regular = payment.amount === PLAN_PRICES_INR[tierOf(sub)][intervalOf(sub)];
+  // Subscriptions from before US dollar plans were in rupees.
+  const currency = payment.currency ?? (noteValue(sub, "currency") === "USD" ? "USD" : "INR");
+  const regular = currency === "USD" && payment.amount === PLAN_PRICES[tierOf(sub)][intervalOf(sub)];
   const { error } = await createAdminClient().from("subscription_payments").upsert(
     {
       creator_id: owner.id,
       subscription_id: sub.id,
       payment_id: payment.id,
       amount_paise: payment.amount,
-      currency: "INR",
+      currency,
       status: payment.status,
-      test: env.razorpayKeyId().startsWith("rzp_test_"), // no GST invoice for test-mode money
+      test: env.razorpayKeyId().startsWith("rzp_test_"), // no invoice for test-mode money
       period_end: toIso(sub.current_end ?? sub.start_at),
       description:
         noteValue(sub, "upgrade") === "yes" && !regular
@@ -96,7 +100,7 @@ async function completeUpgrade(sub: RazorpaySubscription, owner: Owner) {
 
 // Applies a subscription's current state to the creator who owns it. Events
 // for a subscription the creator has since replaced are ignored.
-export async function syncRazorpaySubscription(sub: RazorpaySubscription, payment?: { id: string; amount: number; status: string; created_at?: number } | null) {
+export async function syncRazorpaySubscription(sub: RazorpaySubscription, payment?: PlanPayment | null) {
   const owner = await ownerOf(sub.id);
   if (!owner) return;
   const admin = createAdminClient();

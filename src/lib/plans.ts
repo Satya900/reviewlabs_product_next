@@ -8,45 +8,31 @@ import { site } from "./site.ts";
 // database). Creator unlocks unlimited selling; Pro adds the growth tools
 // (AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no
 // branding). Without a plan or trial the creator's store is offline. No
-// platform fee on sales: buyers pay the creator's PayPal, which takes its fee.
+// platform fee on sales: buyers pay us by card and the payment gateway's
+// charge is passed on to the creator at cost.
 
 export type Tier = "creator" | "pro";
 export type Interval = "month" | "year";
 // What a creator can use right now. "trial" = Creator features within TRIAL_LIMITS.
 export type CurrentTier = Tier | "trial" | "none";
 
-// Creators in India pay their plan in rupees through Razorpay (PayPal can't
-// take payments within India); everyone else pays in US dollars through PayPal.
-export type PlanCurrency = "USD" | "INR";
-export type PlanProvider = "paypal" | "razorpay";
-export const planCurrency = (p: { residence_country?: string | null }): PlanCurrency => (p.residence_country === "IN" ? "INR" : "USD");
-export const planProvider = (p: { residence_country?: string | null }): PlanProvider => (planCurrency(p) === "INR" ? "razorpay" : "paypal");
-// Which provider a subscription id belongs to (Razorpay's start with "sub_").
-export const subscriptionProvider = (id: string): PlanProvider => (id.startsWith("sub_") ? "razorpay" : "paypal");
-
+// Every plan is a Razorpay subscription in US dollars, for every creator
+// wherever they live, paid by card. Prices include any tax we must charge.
 // In US cents.
 export const PLAN_PRICES: Record<Tier, Record<Interval, number>> = {
   creator: { month: site.creatorMonthlyCents, year: site.creatorYearlyCents },
   pro: { month: site.proMonthlyCents, year: site.proYearlyCents },
 };
-// In paise, GST included.
-export const PLAN_PRICES_INR: Record<Tier, Record<Interval, number>> = {
-  creator: { month: site.creatorMonthlyPaise, year: site.creatorYearlyPaise },
-  pro: { month: site.proMonthlyPaise, year: site.proYearlyPaise },
-};
-export const planPrices = (currency: PlanCurrency = "USD") => (currency === "INR" ? PLAN_PRICES_INR : PLAN_PRICES);
 export const TRIAL_DAYS = site.trialDays;
 // What the trial includes (the database enforces the same numbers, migration 0035).
 export const TRIAL_LIMITS = { pages: 1, leadMagnets: 1 } as const;
-// PayPal's own fee, charged in the creator's PayPal account (it varies by
-// country and payment method).
-export const GATEWAY_FEE_LABEL = "PayPal's standard fee";
+// The payment gateway's charge on a sale, passed on at cost (it depends on the
+// buyer's card).
+export const GATEWAY_FEE_LABEL = "Gateway charge at cost";
 
-const money = (minor: number, currency: PlanCurrency) =>
-  currency === "INR" ? `₹${(minor / 100).toLocaleString("en-IN")}` : `$${(minor / 100).toLocaleString("en-US")}`;
-export const priceLabel = (tier: Tier, interval: Interval, currency: PlanCurrency = "USD") => money(planPrices(currency)[tier][interval], currency);
-export const yearlySaving = (tier: Tier, currency: PlanCurrency = "USD") =>
-  money(planPrices(currency)[tier].month * 12 - planPrices(currency)[tier].year, currency);
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
+export const priceLabel = (tier: Tier, interval: Interval) => money(PLAN_PRICES[tier][interval]);
+export const yearlySaving = (tier: Tier) => money(PLAN_PRICES[tier].month * 12 - PLAN_PRICES[tier].year);
 export const planName = (tier: Tier) => (tier === "pro" ? "Pro" : "Creator");
 
 const GRACE_MS = 3 * 86_400_000;
@@ -110,18 +96,10 @@ export function inUnpaidTrial(p: { trial_ends_at?: string | null }, now = Date.n
 // whole dollars (at least $1). Pro then renews at full price on the same date
 // Creator would have, so the billing date never moves. Free while the Creator
 // plan hasn't been charged yet (still in the trial).
-// The same in rupees (at least ₹1) for creators billed through Razorpay.
-export function upgradeQuote(
-  interval: Interval,
-  periodEnd: Date,
-  now = Date.now(),
-  unpaid = false,
-  currency: PlanCurrency = "USD",
-): { paise: number; daysLeft: number } {
+export function upgradeQuote(interval: Interval, periodEnd: Date, now = Date.now(), unpaid = false): { paise: number; daysLeft: number } {
   const periodMs = (interval === "year" ? 365 : 30) * 86_400_000;
   const left = Math.min(Math.max(periodEnd.getTime() - now, 0), periodMs);
-  const prices = planPrices(currency);
-  const diff = prices.pro[interval] - prices.creator[interval];
+  const diff = PLAN_PRICES.pro[interval] - PLAN_PRICES.creator[interval];
   const paise = unpaid ? 0 : Math.max(100, Math.ceil((diff * left) / periodMs / 100) * 100);
   return { paise, daysLeft: Math.ceil(left / 86_400_000) };
 }
@@ -148,7 +126,7 @@ export const premiumCopy: Record<PremiumFeature, { title: string; body: string; 
 export const creatorFeatures = [
   "Unlimited product pages and lead magnets",
   "0% platform fee on every sale",
-  "PayPal and card checkout, paid straight to your PayPal",
+  "Card checkout in US dollars, with weekly payouts to your bank",
   "Instant delivery and lifetime download links",
   "Link-in-bio storefront at reviewlabs.space/@you",
   "Custom checkout questions, testimonials and FAQ",
@@ -178,14 +156,14 @@ export const planMatrix: { group: string; rows: { feature: string; creator: Plan
       { feature: "Monthly", creator: `${priceLabel("creator", "month")}/month`, pro: `${priceLabel("pro", "month")}/month` },
       { feature: "Yearly (2 months free)", creator: `${priceLabel("creator", "year")}/year`, pro: `${priceLabel("pro", "year")}/year` },
       { feature: "Platform fee per sale", creator: "0%", pro: "0%" },
-      { feature: "Payment fee (charged by PayPal)", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
+      { feature: "Payment gateway charge", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
     ],
   },
   {
     group: "Sell",
     rows: [
       { feature: "Product pages and lead magnets", creator: "Unlimited", pro: "Unlimited" },
-      { feature: "PayPal and card checkout, paid straight to your PayPal", creator: true, pro: true },
+      { feature: "Card checkout in US dollars, with weekly payouts to your bank", creator: true, pro: true },
       { feature: "Files and links (Notion, Drive, Canva, groups) as products", creator: true, pro: true },
       { feature: "Custom checkout questions, testimonials and FAQ", creator: true, pro: true },
       { feature: "Instant delivery and lifetime download links", creator: true, pro: true },

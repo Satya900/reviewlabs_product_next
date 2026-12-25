@@ -3,7 +3,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { formatMoney } from "@/lib/money";
-import { captureAmounts, type PayPalCapture } from "@/lib/paypal";
 import type { RazorpayPaymentEntity } from "@/lib/razorpay";
 import type { Order } from "@/lib/types";
 import { orderFiles, orderLinks, type DeliverableLink } from "@/lib/order-files";
@@ -30,27 +29,6 @@ export async function recordCapturedPayment(payment: RazorpayPaymentEntity) {
     .maybeSingle<{ order_id: string; newly_paid: boolean }>();
   if (error) throw new Error(`mark_order_paid failed: ${error.message}`);
   return data; // null when the Razorpay order isn't one of ours
-}
-
-// Records a completed PayPal capture (stores from before Razorpay). Idempotent; safe from the capture call,
-// the webhook and cron.
-export async function recordPayPalCapture(paypalOrderId: string, capture: PayPalCapture) {
-  const amounts = captureAmounts(capture);
-  if (!amounts) throw new Error(`PayPal capture ${capture.id} has an unreadable amount`);
-  const { data, error } = await createAdminClient()
-    .rpc("mark_paypal_order_paid", {
-      p_paypal_order_id: paypalOrderId,
-      p_capture_id: capture.id,
-      p_amount_minor: amounts.amountMinor,
-      p_currency: amounts.currency,
-      p_fee_minor: amounts.feeMinor,
-      p_raw: capture,
-      p_grant_ttl: env.downloadTtlDays() ? `${env.downloadTtlDays()} days` : null,
-      p_max_downloads: env.downloadMaxPerGrant(),
-    })
-    .maybeSingle<{ order_id: string; newly_paid: boolean }>();
-  if (error) throw new Error(`mark_paypal_order_paid failed: ${error.message}`);
-  return data; // null when the PayPal order isn't one of ours
 }
 
 // Receipt email. Idempotent, and retried by cron until it goes out.

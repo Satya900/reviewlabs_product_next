@@ -6,7 +6,7 @@ import { cancelSubscription, saveBillingDetails, setResidenceCountry, startSubsc
 import { Button, Field, FormMessage, cx, inputClass, textareaClass } from "@/components/ui";
 import { GST_STATES } from "@/lib/gst";
 import { COUNTRIES } from "@/lib/countries";
-import type { Interval, PlanProvider, Tier } from "@/lib/plans";
+import type { Interval, Tier } from "@/lib/plans";
 
 type RazorpayInstance = { open: () => void; on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void };
 
@@ -22,11 +22,9 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-// Starts a plan payment. Outside India it's off to PayPal to approve it (PayPal
-// brings the creator back to /api/billing/return). In India, Razorpay Checkout
-// opens here for UPI AutoPay or a card mandate, then /api/billing/verify-razorpay
-// turns the plan on.
-function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: string; razorpay?: RazorpayCheckout }>, describe: string) {
+// Starts a plan payment: Razorpay Checkout opens here for a card mandate, then
+// /api/billing/verify-razorpay turns the plan on.
+function usePlanCheckout(start: () => Promise<{ error?: string; razorpay?: RazorpayCheckout }>, describe: string) {
   const router = useRouter();
   const [state, setState] = useState<{ error?: string; ok?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,11 +36,10 @@ function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: str
     setBusy(true);
     setState(null);
     const [res, ready] = await Promise.all([
-      start().catch(() => ({ error: "Something went wrong. Please try again." }) as { error: string; approveUrl?: string; razorpay?: RazorpayCheckout }),
+      start().catch(() => ({ error: "Something went wrong. Please try again." }) as { error: string; razorpay?: RazorpayCheckout }),
       loadRazorpay(),
     ]);
     if (res.error) return fail(res.error);
-    if (res.approveUrl) return window.location.assign(res.approveUrl);
     const rz = res.razorpay;
     const RZP = (window as unknown as { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance }).Razorpay;
     if (!rz) return fail("Something went wrong");
@@ -68,16 +65,14 @@ function usePlanCheckout(start: () => Promise<{ error?: string; approveUrl?: str
   return { state, busy, go };
 }
 
-const opening = (provider: PlanProvider) => (provider === "razorpay" ? "Opening payment" : "Opening PayPal");
-
-function SubscribeButton({ tier, interval, label, variant, provider }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary"; provider: PlanProvider }) {
+function SubscribeButton({ tier, interval, label, variant }: { tier: Tier; interval: Interval; label: string; variant: "hero" | "secondary" }) {
   const { state, busy, go } = usePlanCheckout(
     () => startSubscription(tier, interval),
     `${tier === "pro" ? "Pro" : "Creator"}, ${interval === "year" ? "yearly" : "monthly"}. Cancel any time.`,
   );
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? opening(provider) : label}</Button>
+      <Button loading={busy} variant={variant} onClick={go} disabled={busy} className="w-full">{busy ? "Opening payment" : label}</Button>
       <FormMessage state={state} />
     </div>
   );
@@ -108,7 +103,7 @@ export function CancelButton({ planLabel }: { planLabel: string }) {
 export type PlanCard = { tier: Tier; prices: Record<Interval, string>; saving: string; features: string[] };
 
 // Creator and Pro side by side, with one monthly / yearly switch for both.
-export function PlanPicker({ plans, inTrial, provider }: { plans: PlanCard[]; inTrial: boolean; provider: PlanProvider }) {
+export function PlanPicker({ plans, inTrial }: { plans: PlanCard[]; inTrial: boolean }) {
   const [interval, setInterval] = useState<Interval>("year");
   return (
     <div className="space-y-6">
@@ -153,14 +148,14 @@ export function PlanPicker({ plans, inTrial, provider }: { plans: PlanCard[]; in
                     </li>
                   ))}
                 </ul>
-                <SubscribeButton key={interval} tier={p.tier} interval={interval} variant={pro ? "hero" : "secondary"} label={`Choose ${pro ? "Pro" : "Creator"}`} provider={provider} />
+                <SubscribeButton key={interval} tier={p.tier} interval={interval} variant={pro ? "hero" : "secondary"} label={`Choose ${pro ? "Pro" : "Creator"}`} />
               </div>
             </section>
           );
         })}
       </div>
       <p className="text-center text-[13px] text-muted">
-        {provider === "razorpay" ? "Billed in rupees through Razorpay (UPI AutoPay or card), GST included." : "Billed through PayPal (PayPal balance or card)."}{" "}
+        Billed in US dollars by card through Razorpay. Prices include any tax we must charge.{" "}
         {inTrial ? "Billing starts when your free trial ends, so you don't lose any trial days. " : ""}Cancel from this page anytime.
       </p>
     </div>
@@ -227,11 +222,11 @@ export function BillingDetailsForm({ initial }: { initial: BillingDetails }) {
 
 // Creator → Pro in one click: pay the prorated difference now, Pro renews on
 // the same date Creator would have.
-export function UpgradeButton({ label, provider }: { label: string; provider: PlanProvider }) {
+export function UpgradeButton({ label }: { label: string }) {
   const { state, busy, go } = usePlanCheckout(startUpgrade, "Upgrade to Pro. Pro renews on your current billing date.");
   return (
     <div className="space-y-2">
-      <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? opening(provider) : label}</Button>
+      <Button loading={busy} variant="hero" onClick={go} disabled={busy}>{busy ? "Opening payment" : label}</Button>
       <FormMessage state={state} />
     </div>
   );

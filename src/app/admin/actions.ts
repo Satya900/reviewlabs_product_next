@@ -19,7 +19,7 @@ export type ActionState = { error?: string; ok?: string } | null;
 
 const grantSchema = z.object({ creator_id: z.uuid(), days: z.coerce.number().int().min(1).max(3650), tier: z.enum(["creator", "pro"]).default("creator") });
 
-// Gives a creator Creator or Pro without a PayPal subscription (comps,
+// Gives a creator Creator or Pro without a subscription (comps,
 // partners, or moving someone between plans by hand).
 export async function grantCreatorPlan(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -37,8 +37,8 @@ export async function grantCreatorPlan(_prev: ActionState, formData: FormData): 
 }
 
 
-// Country of residence: decides Razorpay (India) or PayPal for their plan.
-// Changing it doesn't move an existing subscription; that stays where it is.
+// Country of residence: decides the tax on their plan invoices (GST in India,
+// export elsewhere).
 export async function setCreatorCountry(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const creatorId = String(formData.get("creator_id") ?? "");

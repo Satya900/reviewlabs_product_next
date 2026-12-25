@@ -32,7 +32,7 @@ export default function About() {
             </p>
             <p>
               We built {site.name} to cost less than that on both counts. Creator is {priceLabel("creator", "month")} a month,
-              there&apos;s 0% platform fee on every sale, and buyers pay your PayPal directly, so we never hold your money.
+              there&apos;s 0% platform fee on every sale, and your earnings are paid to your bank every week.
               Each product gets its own page, the file goes out on its own the moment the payment clears, and every sale
               lands in a record you can check. A link-in-bio storefront and free lead magnets help you find buyers in the
               first place.
@@ -41,7 +41,7 @@ export default function About() {
               Competitor prices as listed on{" "}
               <a href="https://gumroad.com/pricing" className="link" rel="noopener" target="_blank">gumroad.com/pricing</a> and{" "}
               <a href="https://superprofile.bio/pricing" className="link" rel="noopener" target="_blank">superprofile.bio/pricing</a>{" "}
-              in December 2026. PayPal charges its own fee on each payment.
+              in December 2026. On {site.name}, the payment gateway&apos;s charge on each sale is passed on at cost.
             </p>
           </div>
         </div>
@@ -72,8 +72,8 @@ export default function About() {
         <SectionHead center kicker="What we care about" title="Three promises." />
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           <FeatureCard icon="bolt" title="Buyers get what they paid for">Within seconds, every time, with access that does not run out.</FeatureCard>
-          <FeatureCard icon="ledger" title="Creators see every sale">Every sale, PayPal fee and refund is a line you can read.</FeatureCard>
-          <FeatureCard icon="lock" title="We stay out of your sales">0% platform fee, no selling buyer data, and your money goes straight to your PayPal.</FeatureCard>
+          <FeatureCard icon="ledger" title="Creators see every sale">Every sale, gateway charge, refund and payout is a line you can read.</FeatureCard>
+          <FeatureCard icon="lock" title="We stay out of your sales">0% platform fee, no selling buyer data, and your earnings paid out every week.</FeatureCard>
         </div>
       </Section>
 

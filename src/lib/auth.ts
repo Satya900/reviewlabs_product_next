@@ -34,7 +34,7 @@ export type Profile = {
   paypal_merchant_id: string | null;
   paypal_email: string | null;
   paypal_connected_at: string | null;
-  // Set at signup; decides PayPal (USD) or Razorpay (INR, India) for the plan.
+  // Set at signup; decides the tax on plan invoices (GST in India, export elsewhere).
   residence_country: string | null;
   phone: string | null;
   // Weekly payouts (written by the server only).

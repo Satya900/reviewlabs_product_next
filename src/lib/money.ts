@@ -30,17 +30,6 @@ export function rupeesToPaise(input: string): number | null {
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
 
-export const parseMoney = rupeesToPaise;
-
 export function paiseToRupeesString(paise: number): string {
   return (paise / 100).toFixed(2).replace(/\.00$/, "");
-}
-
-// PayPal's amount.value: "12.50".
-export const minorToDecimalString = (minor: number) => (minor / 100).toFixed(2);
-
-// "12.50" -> 1250, or null when it isn't a plain two-decimal amount.
-export function decimalStringToMinor(value: string): number | null {
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
-  return rupeesToPaise(value);
 }

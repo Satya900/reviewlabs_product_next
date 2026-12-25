@@ -7,7 +7,6 @@ import { PageTitle, Panel, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import type { LedgerEntry } from "@/lib/types";
 import { CountryForm, EmailVerificationControls, PausePayoutsForm, PlanForm } from "../../forms";
-import { subscriptionProvider } from "@/lib/plans";
 import { currentTier } from "@/lib/plans";
 import { hasCreatorPlan } from "@/lib/plans";
 import { Badge } from "@/components/ui";
@@ -20,7 +19,7 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
   const db = createAdminClient();
   const [{ data: p }, { data: balance }, { data: entries }] = await Promise.all([
     db.from("profiles").select("*").eq("id", id).maybeSingle(),
-    db.from("creator_balances").select("gross_sales_paise").eq("creator_id", id).maybeSingle(),
+    db.from("creator_balances").select("gross_sales_paise, balance_paise").eq("creator_id", id).maybeSingle(),
     db.from("ledger_entries").select("*").eq("creator_id", id).order("created_at", { ascending: false }).limit(300),
   ]);
   if (!p) notFound();
@@ -40,14 +39,14 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} sub="All time, in rupees credited" />
-        <Stat label="PayPal" value={p.paypal_email ?? "Not connected"} sub={p.paypal_connected_at ? `Since ${dateFmt.format(new Date(p.paypal_connected_at))}` : "Their pages can't take orders"} />
+        <Stat label="Balance owed" value={money(Number(balance?.balance_paise ?? 0))} sub="Sales minus fees, refunds and payouts" />
         <Stat label="Plan" value={currentTier(p)} sub={p.plan_interval ? `Billed ${p.plan_interval}ly` : undefined} />
       </div>
       <Panel title="Plan" aside={<Badge status={hasCreatorPlan(p) ? "live" : "archived"} label={p.is_admin ? "Admin" : hasCreatorPlan(p) ? "Creator" : "Free"} />}>
         <p className="mb-4 text-[14px] text-body">
           Status: {p.plan_status}
           {p.plan_current_period_end ? `, until ${dateFmt.format(new Date(p.plan_current_period_end))}` : ""}
-          {p.subscription_id ? ` · ${subscriptionProvider(p.subscription_id) === "razorpay" ? "Razorpay" : "PayPal"} ${p.subscription_id}` : ""}
+          {p.subscription_id ? ` · ${p.subscription_id.startsWith("sub_") ? "Razorpay" : "PayPal (old)"} ${p.subscription_id}` : ""}
         </p>
         {!p.is_admin && <PlanForm creatorId={p.id} onPaidPlan={hasCreatorPlan(p)} hasSubscription={Boolean(p.subscription_id)} />}
       </Panel>

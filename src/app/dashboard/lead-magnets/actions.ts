@@ -142,14 +142,6 @@ export async function saveLeadSettings(input: z.input<typeof settingsSchema>): P
   return { ok: d.status === "live" ? "Published. Your lead magnet is live." : "Saved as draft." };
 }
 
-export async function setLeadStatus(id: string, status: "draft" | "live") {
-  await requirePlan();
-  const supabase = await createClient();
-  const { error } = await supabase.from("lead_magnets").update({ status }).eq("id", id);
-  refresh(id);
-  return error ? { error: limitMessage(error.message) ?? error.message } : { ok: "Updated" };
-}
-
 // Lead magnets with responses are archived so the leads stay; others are deleted.
 export async function deleteLeadMagnet(id: string) {
   await requirePlan();

@@ -37,7 +37,7 @@ export default function Features() {
         dark
         kicker="Features"
         title="Everything you need to sell a file and grow an audience."
-        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, tracking and PayPal checkout, all in one place and set up in an afternoon."
+        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, card checkout and weekly payouts, all in one place and set up in an afternoon."
       />
 
       <Group
@@ -73,7 +73,7 @@ export default function Features() {
         icon="bolt"
         kicker="Deliver"
         title="Files arrive while you sleep."
-        sub="The moment PayPal confirms a payment, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
+        sub="The moment a payment is confirmed, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
         items={[
           "Lifetime access. Links never expire",
           "Lost the email? Buyers request their links again by email",
@@ -201,20 +201,21 @@ export default function Features() {
         flip
         icon="ledger"
         kicker="Get paid"
-        title="Paid straight to your PayPal."
-        sub="Buyers pay your PayPal account directly, so we never hold your money and there are no payouts to wait for. Every sale, PayPal fee and refund is still a line you can check."
+        title="Paid to your bank, every week."
+        sub="Buyers pay in US dollars by card. Each sale is added to your earnings, and every Monday the sales that are at least 7 days old are paid to your bank account. Every sale, gateway charge, refund and payout is a line you can check."
         items={[
-          "Buyers pay with PayPal or a card; the money goes to your PayPal",
-          "0% platform fee; PayPal's fee shown on each sale",
+          "Buyers pay with any debit or credit card, in US dollars",
+          "0% platform fee; the payment gateway's charge is passed on at cost and shown on each sale",
+          "Weekly payouts, settled in your local currency as the applicable rules and regulations require",
+          "Refunds go back to the buyer's card, come off your earnings and end the buyer's access",
           "Download orders as CSV for your accountant",
-          "Refunds you make in PayPal are recorded and end the buyer's access",
         ]}
         mock={
           <MockFrame>
-            <p className="text-[14px] text-body">Paid to your PayPal this month</p>
+            <p className="text-[14px] text-body">Sales this month</p>
             <p className="num mt-1 text-[32px]">$412.00</p>
             <ul className="mt-5 divide-y divide-hairline-soft">
-              {[["Sale", "+$19.00", true], ["Sale", "+$29.00", true], ["Refund (from your PayPal)", "−$19.00", false]].map(([k, v, up]) => (
+              {[["Sale", "+$19.00", true], ["Sale", "+$29.00", true], ["Refund", "−$19.00", false]].map(([k, v, up]) => (
                 <li key={String(k) + String(v)} className="flex justify-between py-3 text-[14px]">
                   <span>{k}</span>
                   <span className={cx("num", up ? "text-up" : "text-ink")}>{v}</span>
@@ -262,11 +263,11 @@ export default function Features() {
         <SectionHead center kicker="Under the hood" title="The boring parts, done carefully." sub="You won't see these, but they are why buyers get their files and your numbers add up." />
         <div className="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ["lock", "Payments confirmed with PayPal", "Every payment is captured and checked with PayPal on our server before an order counts."],
-            ["spark", "Missed updates recovered", "A background check asks PayPal about unfinished orders, so a closed tab never loses a sale."],
+            ["lock", "Payments checked on our server", "Every card payment's signature is verified with the payment gateway on our server before an order counts."],
+            ["spark", "Missed updates recovered", "A background check asks the payment gateway about unfinished orders and refunds, so a closed tab never loses a sale."],
             ["ledger", "A ledger nobody can edit", "Corrections are new lines, never rewrites, so your history stays honest."],
             ["mail", "Emails sent once", "Retries never send the same buyer two emails."],
-            ["bank", "No money held", "Buyers pay your PayPal directly. There is no balance with us to wait for or withdraw."],
+            ["bank", "Clear payouts", "Each Monday's payout comes with a bank reference and an email, and shows in your payout history."],
             ["upi", "Verified accounts", "Every creator verifies their email before they can sell, and limits are enforced in the database."],
           ].map(([icon, title, body]) => (
             <div key={title} className="rounded-3xl border border-hairline bg-canvas p-6">

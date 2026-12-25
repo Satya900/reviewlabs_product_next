@@ -3,9 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordCapturedPayment, runPostPaymentTasks } from "@/lib/fulfilment";
 import { listRefunds, orderPayments } from "@/lib/razorpay";
 import { isAuthorizedCron } from "@/lib/cron";
-import { fetchAndSync, syncPlanPayments } from "@/lib/billing";
 import { reconcileRazorpaySubscription } from "@/lib/billing-razorpay";
-import { subscriptionProvider } from "@/lib/plans";
 import { syncAllAccounts } from "@/lib/autodm-runner";
 import { sendTrialEmails } from "@/lib/trial-emails";
 import { sendInvoiceEmails } from "@/lib/invoices";
@@ -13,6 +11,9 @@ import { processBroadcasts } from "@/lib/broadcasts";
 import { env } from "@/lib/env";
 
 export const maxDuration = 60;
+
+// Razorpay subscription ids start with "sub_"; older PayPal ones don't.
+const isRazorpaySubscription = (id: string | null | undefined): id is string => Boolean(id?.startsWith("sub_"));
 
 // Catches anything a missed webhook or a crashed request left behind.
 export async function GET(request: Request) {
@@ -101,7 +102,7 @@ async function reconcile() {
   }
 
   // 3. Paid plans past their paid period (missed renewal or cancel webhook):
-  //    ask PayPal or Razorpay for the real state and any renewal payment it took.
+  //    ask Razorpay for the real state and any renewal payment it took.
   const { data: lapsed } = await admin
     .from("profiles")
     .select("id, subscription_id, plan_current_period_end")
@@ -112,13 +113,11 @@ async function reconcile() {
   for (const p of lapsed ?? []) {
     summary.plansChecked++;
     try {
-      if (p.subscription_id && subscriptionProvider(p.subscription_id) === "razorpay") {
+      if (isRazorpaySubscription(p.subscription_id)) {
         await reconcileRazorpaySubscription(p.subscription_id);
-      } else if (p.subscription_id) {
-        const sub = await fetchAndSync(p.subscription_id);
-        await syncPlanPayments(sub, new Date(new Date(p.plan_current_period_end!).getTime() - 3 * 86_400_000));
       } else {
-        // A plan granted by an admin without a subscription has simply run out.
+        // A plan granted by an admin without a subscription (or an old PayPal
+        // one, which can no longer renew) has simply run out.
         await admin.rpc("downgrade_to_free", { p_creator_id: p.id, p_status: "expired" });
       }
     } catch (e) {
@@ -128,7 +127,7 @@ async function reconcile() {
   }
 
   // 4. Subscriptions started in the last 3 hours that aren't active yet (the
-  //    creator approved on PayPal, or in Razorpay Checkout, but never came back).
+  //    creator authorised it in Razorpay Checkout but never came back).
   const { data: started } = await admin
     .from("profiles")
     .select("subscription_id, pending_subscription_id")
@@ -137,14 +136,9 @@ async function reconcile() {
     .limit(50);
   for (const p of started ?? []) {
     for (const id of [p.pending_subscription_id, p.subscription_id]) {
-      if (!id) continue;
+      if (!isRazorpaySubscription(id)) continue;
       try {
-        if (subscriptionProvider(id) === "razorpay") {
-          await reconcileRazorpaySubscription(id);
-          continue;
-        }
-        const sub = await fetchAndSync(id);
-        if (sub.status === "ACTIVE" || sub.status === "APPROVED") await syncPlanPayments(sub, new Date(now - 86_400_000));
+        await reconcileRazorpaySubscription(id);
       } catch (e) {
         summary.errors++;
         console.error(`[reconcile] subscription ${id}:`, (e as Error).message);

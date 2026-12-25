@@ -91,16 +91,11 @@ export async function listRefunds(from: number, skip: number): Promise<RazorpayR
   return items;
 }
 
-export async function paymentRefunds(paymentId: string): Promise<RazorpayRefundEntity[]> {
-  const { items } = await api<{ items: RazorpayRefundEntity[] }>(`/payments/${encodeURIComponent(paymentId)}/refunds`);
-  return items;
-}
-
 export function createSubscription(input: {
   planId: string;
   interval: "month" | "year";
   startAt?: Date;
-  upfront?: { name: string; paise: number };
+  upfront?: { name: string; paise: number; currency: string };
   notes: Record<string, string>;
 }): Promise<RazorpaySubscription> {
   return api<RazorpaySubscription>("/subscriptions", {
@@ -110,7 +105,7 @@ export function createSubscription(input: {
       total_count: input.interval === "year" ? 10 : 120, // up to 10 years of renewals
       customer_notify: 1,
       ...(input.startAt ? { start_at: Math.floor(input.startAt.getTime() / 1000) } : {}),
-      ...(input.upfront ? { addons: [{ item: { name: input.upfront.name, amount: input.upfront.paise, currency: "INR" } }] } : {}),
+      ...(input.upfront ? { addons: [{ item: { name: input.upfront.name, amount: input.upfront.paise, currency: input.upfront.currency } }] } : {}),
       notes: input.notes,
     },
   });

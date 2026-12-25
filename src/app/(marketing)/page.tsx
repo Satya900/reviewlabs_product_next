@@ -41,9 +41,9 @@ export default function Home() {
             <Kicker dark>For creators everywhere</Kicker>
             <h1 className="display text-[44px] sm:text-[64px] lg:text-[80px]">Sell your ebook from a single link.</h1>
             <p className="max-w-xl text-[18px] text-on-dark-soft sm:text-[20px]">
-              Make a payment page in about five minutes. Buyers pay with PayPal or a card, the money goes straight to your
-              PayPal, and the file lands in their inbox. Add a link-in-bio storefront, free lead magnets and Instagram
-              AutoDM to grow. 0% platform fee on every sale.
+              Make a payment page in about five minutes. Buyers pay in US dollars with any debit or credit card, the file
+              lands in their inbox, and your earnings are paid to your bank every week. Add a link-in-bio storefront, free
+              lead magnets and Instagram AutoDM to grow. 0% platform fee on every sale.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className={buttonClass.hero}>Start 7-day free trial</Link>
@@ -98,7 +98,7 @@ export default function Home() {
             items={[
               { title: "Make a page", body: "Add a title, a price, a cover and your file. Ask buyers extra questions if you need them." },
               { title: "Share the link", body: "Drop it in your bio, a reel caption, a YouTube description or a WhatsApp group." },
-              { title: "Get paid", body: "The buyer pays your PayPal directly, we send the file, and the sale shows up in your dashboard." },
+              { title: "Get paid", body: "The buyer pays by card, we send the file, the sale shows up in your dashboard, and your earnings are paid to your bank every week." },
             ]}
           />
         </div>
@@ -181,8 +181,8 @@ export default function Home() {
             <p className="text-[14px] font-semibold uppercase tracking-wider text-on-dark-soft">Selling over DMs</p>
             <ul className="mt-6 space-y-4 text-[16px] text-on-dark-soft">
               {[
-                "Buyer asks for your PayPal and you send it in a DM",
-                "You check PayPal to see if the money landed",
+                "Buyer asks how to pay and you send your details in a DM",
+                "You check your account to see if the money landed",
                 "You email the PDF by hand, whenever you see the message",
                 "Someone says they paid and you have no way to check",
                 "No idea which post or ad brought the sale",
@@ -200,9 +200,9 @@ export default function Home() {
               <CheckList
                 dark
                 items={[
-                  "PayPal confirms every payment to us, so there's nothing to check",
+                  "Every payment is confirmed with the payment gateway, so there's nothing to check",
                   "The file goes out on its own, at 3 am too",
-                  "Every sale, PayPal fee and refund is a line in your records",
+                  "Every sale, gateway charge, refund and payout is a line in your records",
                   "Built-in analytics show views and sales, and on Pro where every buyer came from",
                   "Free lead magnets grow a list you can sell to later",
                 ]}
@@ -216,11 +216,12 @@ export default function Home() {
       <Section>
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div className="space-y-6">
-            <SectionHead kicker="Your money" title="Paid straight to your PayPal." sub="We never hold your money. Each buyer pays your PayPal account directly, so there are no payouts to wait for and no balance to chase." />
+            <SectionHead kicker="Your money" title="Paid to your bank, every week." sub="Buyers pay by card on your page. Your earnings build up in your dashboard and are paid out to your bank account every Monday, once a sale is 7 days old." />
             <CheckList
               items={[
-                "Money goes to your PayPal as soon as the buyer pays",
-                "Every sale, PayPal fee and refund in one list, each with a date",
+                "See what's ready for the next payout and what's still on hold",
+                "Every sale, gateway charge, refund and payout in one list, each with a date",
+                "Settled to your bank in your local currency, as the applicable rules and regulations require",
                 "Download every order as a CSV for your accountant",
               ]}
             />
@@ -240,7 +241,7 @@ export default function Home() {
                 <li key={row.label + row.meta + row.amount} className="flex items-center justify-between gap-4 py-3.5">
                   <div className="min-w-0">
                     <p className="truncate text-[15px] font-medium">{row.label}</p>
-                    <p className="text-[13px] text-muted">{row.meta} · paid to your PayPal</p>
+                    <p className="text-[13px] text-muted">{row.meta} · paid by card</p>
                   </div>
                   <span className={cx("num shrink-0 text-[15px]", row.up ? "text-up" : "text-ink")}>{row.amount}</span>
                 </li>
@@ -262,7 +263,7 @@ export default function Home() {
             </p>
             <p className="mt-2 text-[15px] text-on-dark-soft">Creator is {priceLabel("creator", "month")}/month for everything you need to sell. Pro, at {priceLabel("pro", "month")}/month, adds the tools that grow sales: Instagram AutoDM, coupons, an add-on offer and advanced analytics. Yearly plans get 2 months free, and we never take a cut of your sales.</p>
             <div className="mt-8">
-              <CheckList dark items={[`Creator ${priceLabel("creator", "month")}/month, Pro ${priceLabel("pro", "month")}/month`, "Creator: unlimited products, storefront, PayPal checkout, instant delivery", "Pro: plus AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no branding"]} />
+              <CheckList dark items={[`Creator ${priceLabel("creator", "month")}/month, Pro ${priceLabel("pro", "month")}/month`, "Creator: unlimited products, storefront, card checkout, instant delivery, weekly payouts", "Pro: plus AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no branding"]} />
             </div>
             <Link href="/signup" className={cx(buttonClass.primary, "mt-8 w-full")}>Start 7-day free trial</Link>
           </div>
@@ -271,10 +272,10 @@ export default function Home() {
             <dl className="mt-6 space-y-4 text-[15px]">
               <div className="flex justify-between"><dt className="text-body">Buyer pays</dt><dd className="num">$29.00</dd></div>
               <div className="flex justify-between"><dt className="text-body">Reviewlabs platform fee</dt><dd className="num text-up">$0.00</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-body">PayPal&apos;s fee</dt><dd className="text-right">PayPal&apos;s standard rate</dd></div>
-              <div className="flex justify-between border-t border-hairline pt-4 font-semibold"><dt>Lands in your PayPal</dt><dd className="num text-up">$29.00 minus PayPal&apos;s fee</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-body">Payment gateway charge</dt><dd className="text-right">At cost, shown on the sale</dd></div>
+              <div className="flex justify-between border-t border-hairline pt-4 font-semibold"><dt>Your earnings</dt><dd className="num text-up">$29.00 minus the gateway charge</dd></div>
             </dl>
-            <p className="mt-6 text-[13px] text-muted">We take nothing from your sales. PayPal charges its fee in your PayPal account; the rate depends on your country and the buyer&apos;s.</p>
+            <p className="mt-6 text-[13px] text-muted">We take nothing from your sales. The payment gateway&apos;s charge is passed on at cost, and you see it on every sale in your dashboard.</p>
             <Link href="/pricing" className={cx(buttonClass.secondary, "mt-8 w-full")}>See full pricing</Link>
           </div>
         </div>
@@ -286,15 +287,15 @@ export default function Home() {
           <SectionHead kicker="Questions" title="Things creators ask us first." />
           <Faq
             items={[
-              { q: `What is ${site.name}?`, a: `A tool for selling digital files. You get a payment page per product, PayPal checkout paid straight to your PayPal, automatic delivery by email, a link-in-bio storefront, free lead magnets to collect emails, and a dashboard for orders, sales and analytics.` },
+              { q: `What is ${site.name}?`, a: `A tool for selling digital files. You get a payment page per product, card checkout in US dollars, automatic delivery by email, weekly payouts to your bank, a link-in-bio storefront, free lead magnets to collect emails, and a dashboard for orders, earnings and analytics.` },
               { q: "Who is it for?", a: "Creators, coaches, designers, teachers and anyone with something useful to sell as a file. You don't need a website or any technical setup." },
-              { q: "How fast does the buyer get the file?", a: "Usually within seconds. As soon as PayPal confirms the payment, the download button appears on the thank-you page and the receipt email goes out." },
-              { q: "What does it cost?", a: `Creator is ${priceLabel("creator", "month")} a month (${priceLabel("creator", "year")} a year) and Pro, which adds Instagram AutoDM, is ${priceLabel("pro", "month")} a month (${priceLabel("pro", "year")} a year), in US dollars. There's 0% platform fee on sales; PayPal charges its own fee on each payment, in your PayPal account.` },
-              { q: "How do I get paid?", a: "Connect your PayPal account once. Every buyer then pays your PayPal directly, so the money goes to your PayPal as soon as they pay. There are no payouts to request and nothing held by us. From PayPal you can withdraw to your bank as usual." },
-              { q: "Do buyers need a PayPal account?", a: "No. In most countries they can pay with a debit or credit card through PayPal's checkout, or with their PayPal account if they have one." },
+              { q: "How fast does the buyer get the file?", a: "Usually within seconds. As soon as the payment is confirmed, the download button appears on the thank-you page and the receipt email goes out." },
+              { q: "What does it cost?", a: `Creator is ${priceLabel("creator", "month")} a month (${priceLabel("creator", "year")} a year) and Pro, which adds Instagram AutoDM, is ${priceLabel("pro", "month")} a month (${priceLabel("pro", "year")} a year), in US dollars. There's 0% platform fee on sales; the payment gateway's charge is passed on at cost and shown on each sale.` },
+              { q: "How do I get paid?", a: "Add your bank account in Settings once. Buyers pay us by card, each sale is added to your earnings, and every Monday we pay out the sales that are at least 7 days old, after the gateway charge and any refunds. Payouts are settled in your local currency, as the applicable rules and regulations require." },
+              { q: "How do buyers pay?", a: "With any debit or credit card, in US dollars, on your product page. Payments are processed securely by Razorpay; we never see the card details." },
               { q: "What if a buyer loses the download link?", a: "Access never expires. They enter their email on the download page and we send their links again." },
               { q: "Can I collect emails without selling anything?", a: "Yes. Create a lead magnet: a free file people get for their name and email. You can turn on email verification codes, add your own questions, and export the leads as CSV. Both plans include unlimited lead magnets." },
-              { q: "Do I need a website or a company?", a: "No. Create an account, verify your email, connect a PayPal account, and publish your page. A PayPal Business account is free to open." },
+              { q: "Do I need a website or a company?", a: "No. Create an account, verify your email, publish your page, and add your bank account so we can pay you." },
             ]}
           />
         </div>

@@ -51,8 +51,8 @@ export function LoginForm({ next }: { next: string }) {
   );
 }
 
-// Country of residence decides how the creator pays for their plan (Razorpay
-// in India, PayPal elsewhere); the store handle is their storefront link.
+// Country of residence decides the tax on plan invoices; the store handle is
+// their storefront link.
 // Controlled, so what was typed survives a submit that comes back with an error.
 export function SignupForm({ defaultCountry }: { defaultCountry: string }) {
   const [state, action, pending] = useActionState(signUp, null);
@@ -73,7 +73,7 @@ export function SignupForm({ defaultCountry }: { defaultCountry: string }) {
       <Field label="Password" hint="At least 8 characters.">
         <PasswordInput name="password" autoComplete="new-password" />
       </Field>
-      <Field label="Country you live in" hint={india ? "You'll pay for your plan in rupees (UPI or card)." : country ? "You'll pay for your plan in US dollars through PayPal." : undefined}>
+      <Field label="Country you live in" hint="Used for the tax on your plan invoices.">
         <select name="country" value={country} onChange={(e) => setCountry(e.target.value)} required autoComplete="country" className={inputClass}>
           <option value="">Choose your country</option>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

@@ -16,15 +16,9 @@ export const site = {
   creatorYearlyCents: 9000,
   proMonthlyCents: 2900,
   proYearlyCents: 29000,
-  // For creators in India (billed in rupees through Razorpay), in paise, GST
-  // included. Yearly = 10 months.
-  creatorMonthlyPaise: 79900,
-  creatorYearlyPaise: 799000,
-  proMonthlyPaise: 199900,
-  proYearlyPaise: 1999000,
   trialDays: 7,
   refundWindowDays: 7,
-  policiesUpdated: "13 December 2026",
+  policiesUpdated: "25 December 2026",
 };
 
 export const legalLinks = [
