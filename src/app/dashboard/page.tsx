@@ -25,19 +25,12 @@ export default async function DashboardHome({ searchParams }: PageProps<"/dashbo
 
   const sales30 = (last30 ?? []).reduce((sum, o) => sum + o.amount_paise, 0);
   const money = (minor: number) => formatMoney(minor, profile.store_currency);
-  const missingPayPal = !profile.is_admin && !profile.paypal_merchant_id;
-
   return (
     <>
       <PageTitle>Hello{profile.name ? `, ${profile.name}` : ""}</PageTitle>
       {password === "updated" && <Notice tone="good">Your password has been updated.</Notice>}
-      {missingPayPal && (
-        <Notice tone="warn">
-          <Link href="/dashboard/settings#paypal" className="link">Connect your PayPal account</Link> to start selling. Buyers pay you through PayPal.
-        </Notice>
-      )}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Paid to your PayPal" value={money(balance?.gross_sales_paise ?? 0)} sub="All time, before PayPal's fees" />
+        <Stat label="Total sales" value={money(balance?.gross_sales_paise ?? 0)} sub="All time, before fees" />
         <Stat label="Sales, last 30 days" value={money(sales30)} sub={`${last30?.length ?? 0} orders`} />
         <Stat label="Live pages" value={liveCount ?? 0} />
       </div>

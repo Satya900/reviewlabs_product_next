@@ -5,8 +5,8 @@ import { PageTitle, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import type { LedgerEntry } from "@/lib/types";
 
-// Buyers pay straight into the creator's PayPal, so there's nothing to
-// withdraw: this shows what was sold, PayPal's fees and refunds.
+// What each sale earned: the sale, the payment gateway's charge, any platform
+// fee and refunds. The balance is paid out weekly.
 export default async function EarningsPage() {
   const profile = await requirePlan();
   const supabase = await createClient();
@@ -16,20 +16,21 @@ export default async function EarningsPage() {
   ]);
   const list = (entries ?? []) as LedgerEntry[];
   const sum = (type: LedgerEntry["entry_type"]) => list.filter((e) => e.entry_type === type).reduce((s, e) => s + e.amount_paise, 0);
-  const money = (minor: number) => formatMoney(minor, profile.store_currency);
+  // The ledger is in rupees: what Razorpay credited for each dollar sale.
+  const money = (minor: number) => formatMoney(minor, "INR");
 
   return (
     <>
-      <PageTitle sub="Buyers pay straight into your PayPal account, so there are no payouts to request. Refunds are made from your PayPal.">
+      <PageTitle sub="Buyers pay in US dollars through Razorpay, which converts each sale to rupees. Your earnings, after the payment gateway's charge and any refunds, are paid to your Indian bank account every week.">
         Earnings
       </PageTitle>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} sub="All time" />
-        <Stat label="PayPal fees" value={money(-sum("gateway_fee"))} sub="Last 300 transactions" />
+        <Stat label="Payment gateway charges" value={money(-sum("gateway_fee"))} sub="Last 300 transactions" />
         <Stat label="Refunded" value={money(-sum("refund"))} sub="Last 300 transactions" />
       </div>
       <h2 className="text-[20px] font-semibold">All transactions</h2>
-      <LedgerTable entries={list} currency={profile.store_currency} />
+      <LedgerTable entries={list} currency="INR" />
     </>
   );
 }

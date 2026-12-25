@@ -20,7 +20,7 @@ const SUGGESTIONS = [
   },
   {
     question: "What payment methods are accepted?",
-    answer: "PayPal, or a debit or credit card through PayPal. You don't need a PayPal account to pay by card.",
+    answer: "Any debit or credit card, from India or abroad, through Razorpay. Prices are in US dollars.",
   },
   {
     question: "Can I get a refund?",

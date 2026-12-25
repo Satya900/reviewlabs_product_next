@@ -4,10 +4,35 @@ import { env } from "@/lib/env";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { formatMoney } from "@/lib/money";
 import { captureAmounts, type PayPalCapture } from "@/lib/paypal";
+import type { RazorpayPaymentEntity } from "@/lib/razorpay";
 import type { Order } from "@/lib/types";
 import { orderFiles, orderLinks, type DeliverableLink } from "@/lib/order-files";
 
-// Records a completed PayPal capture. Idempotent; safe from the capture call,
+// Records a captured Razorpay payment for a buyer's order: the sale, the
+// gateway's charge and any platform fee go on the creator's ledger. Idempotent;
+// safe from verify, the webhook and cron.
+export async function recordCapturedPayment(payment: RazorpayPaymentEntity) {
+  if (!payment.order_id) return null;
+  const { data, error } = await createAdminClient()
+    .rpc("mark_order_paid", {
+      p_razorpay_order_id: payment.order_id,
+      p_razorpay_payment_id: payment.id,
+      p_amount_paise: payment.amount,
+      p_currency: payment.currency,
+      p_settled_paise: payment.base_currency === "INR" ? (payment.base_amount ?? null) : null,
+      p_fee_paise: payment.fee ?? 0,
+      p_tax_paise: payment.tax ?? 0,
+      p_method: payment.method ?? "unknown",
+      p_raw: payment,
+      p_grant_ttl: env.downloadTtlDays() ? `${env.downloadTtlDays()} days` : null,
+      p_max_downloads: env.downloadMaxPerGrant(),
+    })
+    .maybeSingle<{ order_id: string; newly_paid: boolean }>();
+  if (error) throw new Error(`mark_order_paid failed: ${error.message}`);
+  return data; // null when the Razorpay order isn't one of ours
+}
+
+// Records a completed PayPal capture (stores from before Razorpay). Idempotent; safe from the capture call,
 // the webhook and cron.
 export async function recordPayPalCapture(paypalOrderId: string, capture: PayPalCapture) {
   const amounts = captureAmounts(capture);

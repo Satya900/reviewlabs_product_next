@@ -11,11 +11,11 @@ const labels: Record<LedgerEntry["entry_type"], string> = {
   payout: "Payout",
   payout_reversal: "Payout returned",
   adjustment: "Adjustment",
-  direct_settlement: "Paid to PayPal",
+  direct_settlement: "Paid to your PayPal",
 };
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
-export function LedgerTable({ entries, currency = "USD" }: { entries: LedgerEntry[]; currency?: string }) {
+export function LedgerTable({ entries, currency = "INR" }: { entries: LedgerEntry[]; currency?: string }) {
   if (!entries.length) return <EmptyState>No transactions yet.</EmptyState>;
   return (
     <div className={tableClass.wrap}>
