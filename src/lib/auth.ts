@@ -37,6 +37,14 @@ export type Profile = {
   // Set at signup; decides the plan's currency (INR in India, USD elsewhere).
   residence_country: string | null;
   phone: string | null;
+  // Weekly payouts (written by the server only).
+  pan: string | null;
+  payout_upi: string | null;
+  payout_account_name: string | null;
+  payout_account_number: string | null;
+  payout_ifsc: string | null;
+  payout_bank_name: string | null;
+  payouts_paused: boolean;
 };
 
 // Session JWT is verified (locally with asymmetric signing keys, otherwise by
