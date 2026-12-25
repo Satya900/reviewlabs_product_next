@@ -85,14 +85,11 @@ test("upgrade quote: free while the Creator plan hasn't been charged (trial)", a
   assert.equal(inUnpaidTrial({ trial_ends_at: null }, now), false);
 });
 
-test("plan provider and rupee prices for creators in India", async () => {
-  const { planProvider, planCurrency, subscriptionProvider, priceLabel, yearlySaving, upgradeQuote } = await import("../src/lib/plans.ts");
-  assert.equal(planProvider({ residence_country: "IN" }), "razorpay");
-  assert.equal(planProvider({ residence_country: "US" }), "paypal");
-  assert.equal(planProvider({ residence_country: null }), "paypal");
+test("plan currency and rupee prices for creators in India", async () => {
+  const { planCurrency, priceLabel, yearlySaving, upgradeQuote } = await import("../src/lib/plans.ts");
   assert.equal(planCurrency({ residence_country: "IN" }), "INR");
-  assert.equal(subscriptionProvider("sub_Abc123"), "razorpay");
-  assert.equal(subscriptionProvider("I-DP046DDENVR9"), "paypal");
+  assert.equal(planCurrency({ residence_country: "US" }), "USD");
+  assert.equal(planCurrency({ residence_country: null }), "USD");
   assert.equal(priceLabel("creator", "month", "INR"), "₹799");
   assert.equal(priceLabel("pro", "year", "INR"), "₹19,990");
   assert.equal(priceLabel("pro", "month"), "$29");

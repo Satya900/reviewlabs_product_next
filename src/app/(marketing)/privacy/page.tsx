@@ -56,7 +56,7 @@ export default function Privacy() {
       <Clause n={6} title="Who we share it with">
         <ul>
           <li>The creator whose product you bought, started to buy, or whose lead magnet you filled in: your name, email, phone and answers.</li>
-          <li>Razorpay, to process card payments, refunds and plan subscriptions, and PayPal for creators who pay for their plan with PayPal.</li>
+          <li>Razorpay, to process card payments, refunds and plan subscriptions.</li>
           <li>Our bank, to send creators their payouts.</li>
           <li>Supabase, which hosts our database and file storage.</li>
           <li>Our email provider, to send receipts, download links and verification codes.</li>

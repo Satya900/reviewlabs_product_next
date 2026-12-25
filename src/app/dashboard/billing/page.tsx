@@ -10,11 +10,10 @@ import {
   isNewAccount,
   upgradeQuote,
   planName,
-  planProvider,
+  planCurrency,
   platformFeePercent,
   priceLabel,
   proFeatures,
-  subscriptionProvider,
   trialDaysLeft,
   yearlySaving,
   type PlanCurrency,
@@ -35,17 +34,8 @@ const card = (tier: Tier, currency: PlanCurrency): PlanCard => ({
   features: tier === "pro" ? proFeatures : creatorFeatures,
 });
 
-const returnNotices: Record<string, { tone: "good" | "warn" | "bad"; text: string }> = {
-  subscribed: { tone: "good", text: "You're subscribed. Thanks! Your plan is on." },
-  processing: { tone: "warn", text: "PayPal is still confirming your subscription. This page updates within a few minutes." },
-  cancelled: { tone: "warn", text: "You left PayPal before subscribing. Nothing was charged." },
-  unknown: { tone: "bad", text: "We couldn't match that PayPal subscription to your account. Write to us if you were charged." },
-};
-
-export default async function BillingPage({ searchParams }: PageProps<"/dashboard/billing">) {
+export default async function BillingPage() {
   const profile = await requireCreator();
-  const { paypal } = await searchParams;
-  const returned = typeof paypal === "string" ? returnNotices[paypal] : undefined;
   const tier = currentTier(profile);
   const daysLeft = trialDaysLeft(profile);
   const supabase = await createClient();
@@ -63,9 +53,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
   const paid = tier === "creator" || tier === "pro";
   const customFee = platformFeePercent(profile);
   const canUpgrade = tier === "creator" && canUpgradeInOneClick(profile);
-  // An existing subscription stays with the provider it was made with.
-  const provider = profile.subscription_id && paid ? subscriptionProvider(profile.subscription_id) : planProvider(profile);
-  const currency: PlanCurrency = provider === "razorpay" ? "INR" : "USD";
+  const currency = planCurrency(profile);
   const interval = profile.plan_interval === "year" ? "year" : "month";
   const quote =
     canUpgrade && profile.plan_current_period_end
@@ -74,13 +62,12 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
 
   return (
     <>
-      <PageTitle sub={`${provider === "razorpay" ? "Prices in rupees, GST included, billed through Razorpay" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; on sales, the payment gateway's charge is passed on at cost.`}>
+      <PageTitle sub={`${currency === "INR" ? "Prices in rupees, GST included" : "Prices in US dollars"}, billed through Razorpay. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; on sales, the payment gateway's charge is passed on at cost.`}>
         Plan and billing
       </PageTitle>
-      {returned && <Notice tone={returned.tone}>{returned.text}</Notice>}
       {!profile.residence_country && !profile.is_admin && (
         <Panel title="Which country do you live in?">
-          <p className="mb-4 text-[14px] text-body">It decides how you pay for your plan: in rupees through Razorpay in India, in US dollars through PayPal everywhere else. You can set it once.</p>
+          <p className="mb-4 text-[14px] text-body">It decides your plan&apos;s currency: rupees in India, US dollars everywhere else. You can set it once.</p>
           <ResidenceForm />
         </Panel>
       )}
@@ -101,7 +88,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
         </Notice>
       )}
       {profile.plan_status === "past_due" && (
-        <Notice tone="warn">Your last renewal didn&apos;t go through. {provider === "razorpay" ? "Check your UPI AutoPay or card mandate in your UPI app or bank" : "Update your payment method in your PayPal account (Settings, Payments, Automatic payments)"}, then write to us and we&apos;ll restart billing.</Notice>
+        <Notice tone="warn">Your last renewal didn&apos;t go through. {currency === "INR" ? "Check your UPI AutoPay or card mandate in your UPI app or bank" : "Check with your bank that the card can be charged"}, then write to us and we&apos;ll restart billing.</Notice>
       )}
       {profile.plan_status === "cancelling" && periodEnd && (
         <Notice tone="warn">Your plan is cancelled and ends on {periodEnd}. After that your store goes offline until you subscribe again.</Notice>
@@ -125,7 +112,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
                 From {periodEnd} you pay {priceLabel("pro", interval, currency)} a {interval} instead of {priceLabel("creator", interval, currency)}. Pro turns on straight away.
               </p>
             </div>
-            <UpgradeButton provider={provider} label={quote.paise ? `Upgrade for ${formatMoney(quote.paise, currency)}` : "Upgrade to Pro"} />
+            <UpgradeButton label={quote.paise ? `Upgrade for ${formatMoney(quote.paise, currency)}` : "Upgrade to Pro"} />
           </div>
         </section>
       )}
@@ -142,7 +129,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
           )}
         </Panel>
       ) : !profile.is_admin && profile.residence_country ? (
-        <PlanPicker plans={[card("creator", currency), card("pro", currency)]} inTrial={tier === "trial"} provider={provider} />
+        <PlanPicker plans={[card("creator", currency), card("pro", currency)]} inTrial={tier === "trial"} currency={currency} />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-hairline bg-canvas p-6">

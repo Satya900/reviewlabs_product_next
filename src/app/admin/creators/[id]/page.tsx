@@ -7,7 +7,6 @@ import { PageTitle, Panel, Stat } from "@/components/ui";
 import { LedgerTable } from "@/components/ledger-table";
 import type { LedgerEntry } from "@/lib/types";
 import { CountryForm, EmailVerificationControls, PlanForm } from "../../forms";
-import { subscriptionProvider } from "@/lib/plans";
 import { currentTier } from "@/lib/plans";
 import { hasCreatorPlan } from "@/lib/plans";
 import { Badge } from "@/components/ui";
@@ -47,7 +46,7 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
         <p className="mb-4 text-[14px] text-body">
           Status: {p.plan_status}
           {p.plan_current_period_end ? `, until ${dateFmt.format(new Date(p.plan_current_period_end))}` : ""}
-          {p.subscription_id ? ` · ${subscriptionProvider(p.subscription_id) === "razorpay" ? "Razorpay" : "PayPal"} ${p.subscription_id}` : ""}
+          {p.subscription_id ? ` · ${p.subscription_id.startsWith("sub_") ? "Razorpay" : "PayPal (old)"} ${p.subscription_id}` : ""}
         </p>
         {!p.is_admin && <PlanForm creatorId={p.id} onPaidPlan={hasCreatorPlan(p)} hasSubscription={Boolean(p.subscription_id)} />}
       </Panel>

@@ -11,22 +11,15 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabasePublishableKey: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   supabaseSecretKey: () => required("SUPABASE_SECRET_KEY"),
-  // PayPal: store checkout and plan billing. "sandbox" until PAYPAL_ENV=live.
-  paypalEnv: (): "sandbox" | "live" => (process.env.PAYPAL_ENV === "live" ? "live" : "sandbox"),
-  paypalClientId: () => required("NEXT_PUBLIC_PAYPAL_CLIENT_ID"),
-  paypalClientSecret: () => required("PAYPAL_CLIENT_SECRET"),
-  paypalWebhookId: () => required("PAYPAL_WEBHOOK_ID"),
-  paypalEnabled: () => Boolean(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),
-  // PayPal subscription plans (scripts/create-paypal-plans.mjs), one per tier and interval.
-  paypalPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
-    required(`PAYPAL_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
-  // Razorpay: plan billing in rupees for creators in India.
+  // Razorpay: the only payment gateway, for store checkout and plan billing.
   razorpayKeyId: () => required("NEXT_PUBLIC_RAZORPAY_KEY_ID"),
   razorpayKeySecret: () => required("RAZORPAY_KEY_SECRET"),
   razorpayWebhookSecret: () => required("RAZORPAY_WEBHOOK_SECRET"),
   razorpayEnabled: () => Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year") =>
-    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}_ID`),
+  // One subscription plan per tier, interval and currency: RAZORPAY_PLAN_PRO_YEARLY_ID
+  // (rupees) or RAZORPAY_PLAN_PRO_YEARLY_USD_ID (US dollars).
+  razorpayPlanId: (tier: "creator" | "pro", interval: "month" | "year", currency: "INR" | "USD") =>
+    required(`RAZORPAY_PLAN_${tier.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}${currency === "USD" ? "_USD" : ""}_ID`),
   encryptionKey: () => required("ENCRYPTION_KEY"),
   // Meta app for Instagram AutoDM (Instagram API with Unified Login).
   metaAppId: () => required("META_APP_ID"),

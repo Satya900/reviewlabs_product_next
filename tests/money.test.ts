@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asCurrency, currencySymbol, decimalStringToMinor, formatMoney, formatPaise, minorToDecimalString, rupeesToPaise } from "../src/lib/money.ts";
+import { asCurrency, currencySymbol, formatMoney, formatPaise, rupeesToPaise } from "../src/lib/money.ts";
 
 test("formats each currency in its own style", () => {
   assert.equal(formatMoney(4999, "USD"), "$49.99");
@@ -19,11 +19,3 @@ test("parses typed prices into minor units", () => {
   assert.equal(rupeesToPaise("-1"), null);
 });
 
-test("converts to and from PayPal's decimal strings", () => {
-  assert.equal(minorToDecimalString(4999), "49.99");
-  assert.equal(minorToDecimalString(900), "9.00");
-  assert.equal(decimalStringToMinor("49.99"), 4999);
-  assert.equal(decimalStringToMinor("10"), 1000);
-  assert.equal(decimalStringToMinor("1e3"), null);
-  assert.equal(decimalStringToMinor(""), null);
-});

@@ -16,14 +16,10 @@ export type Interval = "month" | "year";
 // What a creator can use right now. "trial" = Creator features within TRIAL_LIMITS.
 export type CurrentTier = Tier | "trial" | "none";
 
-// Creators in India pay their plan in rupees through Razorpay (PayPal can't
-// take payments within India); everyone else pays in US dollars through PayPal.
+// Every plan is a Razorpay subscription. Creators in India pay in rupees (GST
+// included, UPI AutoPay or card); everyone else pays in US dollars by card.
 export type PlanCurrency = "USD" | "INR";
-export type PlanProvider = "paypal" | "razorpay";
 export const planCurrency = (p: { residence_country?: string | null }): PlanCurrency => (p.residence_country === "IN" ? "INR" : "USD");
-export const planProvider = (p: { residence_country?: string | null }): PlanProvider => (planCurrency(p) === "INR" ? "razorpay" : "paypal");
-// Which provider a subscription id belongs to (Razorpay's start with "sub_").
-export const subscriptionProvider = (id: string): PlanProvider => (id.startsWith("sub_") ? "razorpay" : "paypal");
 
 // In US cents.
 export const PLAN_PRICES: Record<Tier, Record<Interval, number>> = {
