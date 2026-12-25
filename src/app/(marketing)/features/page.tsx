@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { CheckList, CtaBand, Icon, PageHero, Section, SectionHead, type IconName } from "@/components/marketing";
+import { CheckList, CtaBand, Icon, Kicker, PageHero, Section, SectionHead, type IconName } from "@/components/marketing";
 import { cx } from "@/components/ui";
 
 export const metadata = {
@@ -37,7 +36,7 @@ export default function Features() {
         dark
         kicker="Features"
         title="Everything you need to sell a file and grow an audience."
-        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, card checkout and weekly payouts, all in one place and set up in an afternoon."
+        sub="Payment pages, a link-in-bio storefront, lead magnets, delivery, card checkout and weekly payouts, all in one place and ready in minutes."
       />
 
       <Group
@@ -116,6 +115,7 @@ export default function Features() {
         ]}
         mock={
           <MockFrame className="mx-auto w-full max-w-sm">
+            <p className="mb-3 text-center"><Kicker>Example</Kicker></p>
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[linear-gradient(135deg,#0052ff,#7aa5ff)] text-[24px] font-semibold text-white">R</div>
             <p className="mt-3 text-center text-[17px] font-semibold">Rohan Fitness</p>
             <p className="text-center text-[13px] text-muted">@rohanfit · Home workouts that fit a busy day</p>
@@ -222,39 +222,6 @@ export default function Features() {
                 </li>
               ))}
             </ul>
-          </MockFrame>
-        }
-      />
-
-      <Group
-        icon="file"
-        kicker="Move"
-        title="Coming from Superprofile? Bring your page with you."
-        sub="Save your product page from your browser and upload the file. In about a minute you have a draft with everything on it, ready for your file."
-        items={[
-          "Title, price and the crossed-out original price",
-          "Description with its images, plus your cover, copied to Reviewlabs",
-          "Testimonials, FAQs, checkout questions and policies",
-          "Add-on offer, saved switched off until you add its file (Pro)",
-          "Always a draft first, so nothing goes live until you publish",
-          "Imports from other platforms are in development",
-        ]}
-        mock={
-          <MockFrame>
-            <p className="text-[13px] font-semibold uppercase tracking-wider text-primary">Found on Superprofile</p>
-            <p className="mt-2 text-[18px] font-semibold">Lightroom presets: Monsoon pack</p>
-            <dl className="mt-4 divide-y divide-hairline-soft text-[14px]">
-              {[["Price", "Set in US dollars"], ["Description", "640 words, 6 images"], ["Testimonials", "4"], ["FAQs", "5"], ["Refund policy and terms", "Both"]].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted">{k}</dt>
-                  <dd className="text-ink">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-4 flex h-11 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-white">Create draft page</div>
-            <p className="mt-3 text-center text-[13px] text-muted">
-              <Link href="/import" className="link">How importing works</Link>
-            </p>
           </MockFrame>
         }
       />

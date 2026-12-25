@@ -1,12 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { productJsonLd, siteJsonLd, softwareJsonLd } from "../src/lib/structured-data.ts";
+import { founderJsonLd, productJsonLd, siteJsonLd, softwareJsonLd } from "../src/lib/structured-data.ts";
 
-test("the software schema lists the monthly plans in dollars", () => {
+test("the software schema lists every plan, monthly and yearly, in dollars", () => {
   const data = JSON.parse(softwareJsonLd());
   assert.equal(data["@type"], "SoftwareApplication");
-  const prices = data.offers.map((o: { price: string; priceCurrency: string }) => `${o.priceCurrency} ${o.price}`);
-  assert.deepEqual(prices, ["USD 9.00", "USD 29.00"]);
+  type Offer = { price: string; priceCurrency: string; priceSpecification: { billingDuration: string } };
+  const prices = data.offers.map((o: Offer) => `${o.priceCurrency} ${o.price} ${o.priceSpecification.billingDuration}`);
+  assert.deepEqual(prices, ["USD 9.00 P1M", "USD 90.00 P1Y", "USD 29.00 P1M", "USD 290.00 P1Y"]);
+  assert.deepEqual(data.publisher, { "@id": "https://reviewlabs.space/#organization" });
+});
+
+test("the About page points at the same organisation instead of renaming it", () => {
+  const graph = JSON.parse(founderJsonLd())["@graph"];
+  const person = graph.find((n: { "@type": string }) => n["@type"] === "Person");
+  const org = graph.find((n: { "@type": string }) => n["@type"] === "Organization");
+  assert.deepEqual(person.worksFor, { "@id": org["@id"] });
+  assert.equal(org.name, "Reviewlabs");
 });
 
 test("the site schema names the organisation behind Reviewlabs", () => {

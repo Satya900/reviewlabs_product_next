@@ -1,4 +1,6 @@
-import { CheckList, PageHero, Section } from "@/components/marketing";
+import Link from "next/link";
+import { CheckList, Faq, PageHero, Section, SectionHead, Steps } from "@/components/marketing";
+import { priceLabel } from "@/lib/plans";
 import { site } from "@/lib/site";
 import { CustomForm } from "./custom-form";
 
@@ -41,6 +43,53 @@ export default function CustomPlan() {
               Prefer email? Write to <a href={`mailto:${site.supportEmail}`} className="link">{site.supportEmail}</a>.
             </div>
           </aside>
+        </div>
+      </Section>
+
+      <Section tone="soft">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <SectionHead
+            kicker="Who it's for"
+            title="When Creator and Pro aren't quite enough."
+            sub={`Most creators are well served by Creator (${priceLabel("creator", "month")} a month) or Pro (${priceLabel("pro", "month")} a month). A custom plan is for the rest.`}
+          />
+          <CheckList
+            items={[
+              "You sell a large catalogue, or many sales a month, and want pricing to match",
+              "You'd rather we set up your pages, files and checkout than do it yourself",
+              "You're moving a store from another platform and want it done for you",
+              "You need something the standard plans don't have yet",
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section>
+        <SectionHead center kicker="How it works" title="From first message to live store." />
+        <div className="mt-10">
+          <Steps
+            items={[
+              { title: "Tell us what you sell", body: "Fill in the form above: what you sell, roughly how much, and what you need. It takes a couple of minutes." },
+              { title: "Get a plan and a price", body: "We reply within one working day with what we'd set up, how long it takes and what it costs. No obligation." },
+              { title: "Check it and go live", body: "We set everything up as a draft. You check each page, then switch it live when you're happy." },
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section className="pt-0 md:pt-0">
+        <div className="mx-auto max-w-3xl">
+          <SectionHead center kicker="Questions" title="Before you ask." />
+          <div className="mt-8">
+            <Faq
+              items={[
+                { q: "Is there a minimum size?", a: "No. Tell us what you need, and if Creator or Pro already covers it, we'll say so." },
+                { q: "Do buyers pay any differently?", a: "No. Buyers pay in US dollars by debit or credit card, and your earnings are paid to your bank every week, the same as on every plan." },
+                { q: "Can I start on a standard plan and switch later?", a: <>Yes. Start with the <Link href="/pricing" className="link">7-day free trial</Link>, and write to us whenever you want to talk about a custom plan.</> },
+                { q: "How soon will I hear back?", a: "Within one working day. If we need more detail, we'll ask by email." },
+              ]}
+            />
+          </div>
         </div>
       </Section>
     </>

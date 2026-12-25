@@ -20,9 +20,6 @@ export default async function PagesList() {
       <PageTitle sub="Each page sells one product and has its own link.">Payment pages</PageTitle>
       <Panel title="New page">
         <NewPageForm />
-        <p className="mt-3 text-[14px] text-body">
-          Moving from Superprofile? <Link href="/dashboard/pages/import" className="link">Import your page from a saved file</Link>
-        </p>
       </Panel>
       <div className="space-y-3">
         {(pages as PaymentPage[] | null)?.map((p) => (
