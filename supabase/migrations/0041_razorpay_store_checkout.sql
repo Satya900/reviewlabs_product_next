@@ -1,18 +1,25 @@
 -- Gumroad-style: buyers pay Reviewlabs through Razorpay, into our account, and
 -- each sale's share is owed to the creator on the ledger (sale, gateway fee,
--- platform fee) until it is paid out. Creators sell in rupees: buyers in India
--- by UPI, card or netbanking, buyers abroad with an international card.
+-- platform fee) until it is paid out. Every store sells in US dollars: buyers
+-- pay by card (international or Indian) or PayPal in Razorpay Checkout.
+-- Razorpay converts each payment to rupees (the payment's base_amount) and
+-- settles that to us, so the ledger is in rupees: a creator is owed what
+-- actually reached us, and is paid in rupees.
 --
 -- Restores the Razorpay order functions 0038 dropped (mark_order_paid,
 -- mark_order_attempted, record_refund), as they were in 0027 and 0011.
 -- PayPal orders and their ledger lines stay as history.
 
--- ---------------------------------------------------------------- stores in rupees
--- There were no real stores yet (test data only), so prices are not converted.
-alter table public.profiles alter column store_currency set default 'INR';
-update public.profiles set store_currency = 'INR' where store_currency <> 'INR';
+-- ---------------------------------------------------------------- stores in dollars
+-- 0038 already moved every store to USD; this keeps it that way.
+alter table public.profiles alter column store_currency set default 'USD';
+update public.profiles set store_currency = 'USD' where store_currency <> 'USD';
 -- set_page_currency (0037) copies the creator's currency onto each page.
-update public.payment_pages set currency = 'INR' where currency <> 'INR';
+update public.payment_pages set currency = 'USD' where currency <> 'USD';
+
+-- The rupees Razorpay credited us for the order (its base_amount), which is
+-- what the creator's sale is worth on the ledger.
+alter table public.orders add column settled_paise integer check (settled_paise > 0);
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -34,12 +41,12 @@ begin
   end if;
   begin
     insert into public.profiles (id, email, name, trial_ends_at, store_currency, residence_country, billing_country, phone, handle)
-    values (new.id, new.email, v_name, now() + interval '7 days', 'INR', v_country, v_country, v_phone, v_handle)
+    values (new.id, new.email, v_name, now() + interval '7 days', 'USD', v_country, v_country, v_phone, v_handle)
     on conflict (id) do nothing;
   exception when unique_violation then
     -- The handle was taken in the meantime.
     insert into public.profiles (id, email, name, trial_ends_at, store_currency, residence_country, billing_country, phone)
-    values (new.id, new.email, v_name, now() + interval '7 days', 'INR', v_country, v_country, v_phone)
+    values (new.id, new.email, v_name, now() + interval '7 days', 'USD', v_country, v_country, v_phone)
     on conflict (id) do nothing;
   end;
   return new;
@@ -49,8 +56,10 @@ end $$;
 create or replace function public.mark_order_paid(
   p_razorpay_order_id    text,
   p_razorpay_payment_id  text,
-  p_amount_paise         integer,
-  p_fee_paise            integer,
+  p_amount_paise         integer,   -- in the order's currency (cents)
+  p_currency             text,
+  p_settled_paise        integer,   -- Razorpay's base_amount, in rupees (null for an INR payment)
+  p_fee_paise            integer,   -- Razorpay's fee and tax are in rupees
   p_tax_paise            integer,
   p_method               text,
   p_raw                  jsonb,
@@ -66,13 +75,18 @@ declare
   bps integer;
   fee integer;
   gateway integer;
+  settled integer;
 begin
   select * into o from public.orders where razorpay_order_id = p_razorpay_order_id for update;
   if not found then
     return;
   end if;
-  if p_amount_paise <> o.amount_paise then
-    raise exception 'amount mismatch for order %: expected %, got %', o.id, o.amount_paise, p_amount_paise;
+  if p_amount_paise <> o.amount_paise or p_currency <> o.currency then
+    raise exception 'amount mismatch for order %: expected % %, got % %', o.id, o.amount_paise, o.currency, p_amount_paise, p_currency;
+  end if;
+  settled := case when p_currency = 'INR' then p_amount_paise else p_settled_paise end;
+  if coalesce(settled, 0) <= 0 then
+    raise exception 'no rupee amount for order % (% %)', o.id, p_amount_paise, p_currency;
   end if;
 
   insert into public.payments (order_id, razorpay_payment_id, status, method, amount_paise, fee_paise, tax_paise, raw)
@@ -88,7 +102,7 @@ begin
 
   if not was_paid then
     update public.orders
-       set status = 'paid', paid_at = now(), razorpay_payment_id = p_razorpay_payment_id
+       set status = 'paid', paid_at = now(), razorpay_payment_id = p_razorpay_payment_id, settled_paise = settled
      where id = o.id;
 
     insert into public.download_grants (order_id, token, expires_at, max_downloads)
@@ -103,15 +117,16 @@ begin
   end if;
 
   insert into public.ledger_entries (creator_id, order_id, entry_type, amount_paise, description, idempotency_key)
-  values (o.creator_id, o.id, 'sale', o.amount_paise,
+  values (o.creator_id, o.id, 'sale', settled,
           o.page_title
+            || case when o.currency <> 'INR' then ' ($' || to_char(o.amount_paise / 100.0, 'FM999999990.00') || ')' else '' end
             || case when o.offer_title is not null then ' + ' || o.offer_title else '' end
             || case when o.coupon_code is not null then ' (coupon ' || o.coupon_code || ')' else '' end,
           'sale:' || p_razorpay_payment_id)
   on conflict (idempotency_key) do nothing;
 
   -- Razorpay's charge (fee includes its GST), passed on at cost.
-  gateway := case when coalesce(p_fee_paise, 0) > 0 then p_fee_paise else public.estimated_gateway_fee(o.amount_paise) end;
+  gateway := case when coalesce(p_fee_paise, 0) > 0 then p_fee_paise else public.estimated_gateway_fee(settled) end;
   if gateway > 0 then
     insert into public.ledger_entries (creator_id, order_id, entry_type, amount_paise, description, idempotency_key)
     values (o.creator_id, o.id, 'gateway_fee', -gateway, 'Payment gateway charge (Razorpay, at cost)', 'gateway:' || p_razorpay_payment_id)
@@ -120,7 +135,7 @@ begin
 
   -- Platform fee: only for creators with a custom commission.
   bps := public.creator_fee_bps(o.creator_id);
-  fee := round(o.amount_paise * bps / 10000.0);
+  fee := round(settled * bps / 10000.0);
   if fee > 0 then
     insert into public.ledger_entries (creator_id, order_id, entry_type, amount_paise, description, idempotency_key)
     values (o.creator_id, o.id, 'platform_fee', -fee,
@@ -153,6 +168,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   o public.orders%rowtype;
   refunded_total bigint;
+  refund_rupees integer;
 begin
   select ord.* into o
     from public.orders ord
@@ -170,8 +186,14 @@ begin
         reason = coalesce(public.refunds.reason, excluded.reason);
 
   if p_status = 'processed' then
+    -- Refunds are in the order's currency; the ledger takes back the same share
+    -- of the rupees the sale was credited with.
+    refund_rupees := case
+      when o.currency = 'INR' or o.settled_paise is null then p_amount_paise
+      else round(p_amount_paise::numeric * o.settled_paise / o.amount_paise)
+    end;
     insert into public.ledger_entries (creator_id, order_id, entry_type, amount_paise, description, idempotency_key)
-    values (o.creator_id, o.id, 'refund', -p_amount_paise, 'Refund: ' || o.page_title, 'refund:' || p_razorpay_refund_id)
+    values (o.creator_id, o.id, 'refund', -refund_rupees, 'Refund: ' || o.page_title, 'refund:' || p_razorpay_refund_id)
     on conflict (idempotency_key) do nothing;
 
     select coalesce(sum(amount_paise), 0) into refunded_total
@@ -187,8 +209,8 @@ begin
   end if;
 end $$;
 
-revoke all on function public.mark_order_paid(text, text, integer, integer, integer, text, jsonb, interval, integer) from public, anon, authenticated;
-grant execute on function public.mark_order_paid(text, text, integer, integer, integer, text, jsonb, interval, integer) to service_role;
+revoke all on function public.mark_order_paid(text, text, integer, text, integer, integer, integer, text, jsonb, interval, integer) from public, anon, authenticated;
+grant execute on function public.mark_order_paid(text, text, integer, text, integer, integer, integer, text, jsonb, interval, integer) to service_role;
 revoke all on function public.mark_order_attempted(text, boolean) from public, anon, authenticated;
 grant execute on function public.mark_order_attempted(text, boolean) to service_role;
 revoke all on function public.record_refund(text, text, integer, text, text) from public, anon, authenticated;

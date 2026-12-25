@@ -45,6 +45,7 @@ export function OrdersTable({ orders, actions }: { orders: Order[]; actions?: (o
               </td>
               <td className={`${tableClass.td} whitespace-nowrap`}>
                 <span className="num">{formatMoney(o.amount_paise, o.currency)}</span>
+                {o.settled_paise != null && o.currency !== "INR" && <p className="num text-[12px] text-muted">{formatMoney(o.settled_paise, "INR")} credited</p>}
                 {o.coupon_code && <p className="text-[12px] text-muted">{o.coupon_code}, <span className="num">−{formatMoney(o.discount_paise, o.currency)}</span></p>}
               </td>
               <td className={tableClass.td}>

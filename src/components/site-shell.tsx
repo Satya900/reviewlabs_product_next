@@ -34,7 +34,7 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto mt-14 flex max-w-[1200px] flex-wrap justify-between gap-3 border-t border-hairline py-6 text-[13px] text-muted">
         <p>© 2026 {site.legalName}. {site.name} is a product of {site.legalName}.</p>
-        <p>Payments are processed by Razorpay. We never see your card or UPI details.</p>
+        <p>Payments are processed by Razorpay. We never see your card details.</p>
       </div>
     </footer>
   );

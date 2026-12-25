@@ -18,6 +18,8 @@ export async function recordCapturedPayment(payment: RazorpayPaymentEntity) {
       p_razorpay_order_id: payment.order_id,
       p_razorpay_payment_id: payment.id,
       p_amount_paise: payment.amount,
+      p_currency: payment.currency,
+      p_settled_paise: payment.base_currency === "INR" ? (payment.base_amount ?? null) : null,
       p_fee_paise: payment.fee ?? 0,
       p_tax_paise: payment.tax ?? 0,
       p_method: payment.method ?? "unknown",

@@ -72,6 +72,7 @@ export type Order = {
   paypal_capture_id: string | null;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  settled_paise: number | null; // rupees Razorpay credited for it
   tracking: Tracking;
   receipt_sent_at: string | null;
   paid_at: string | null;

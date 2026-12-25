@@ -95,7 +95,7 @@ export default async function AdminCreators() {
                     {p.paypal_email ?? <span className="font-medium text-accent-yellow">Not connected</span>}
                   </td>
                   <td className={tableClass.td}>{p.is_admin ? "Admin" : { pro: `Pro (${p.plan_status})`, creator: `Creator (${p.plan_status})`, trial: "Trial", none: "No plan (offline)" }[currentTier(p)]}</td>
-                  <td className={cx(tableClass.td, "num text-right")}>{formatMoney(Number(b?.gross_sales_paise ?? 0), p.store_currency)}</td>
+                  <td className={cx(tableClass.td, "num text-right")}>{formatMoney(Number(b?.gross_sales_paise ?? 0), "INR")}</td>
                 </tr>
               );
             })}

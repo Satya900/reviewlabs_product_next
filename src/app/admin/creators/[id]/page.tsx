@@ -24,7 +24,7 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
     db.from("ledger_entries").select("*").eq("creator_id", id).order("created_at", { ascending: false }).limit(300),
   ]);
   if (!p) notFound();
-  const money = (minor: number) => formatMoney(minor, p.store_currency);
+  const money = (minor: number) => formatMoney(minor, "INR"); // ledger amounts are rupees
 
   return (
     <>
@@ -39,7 +39,7 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
         </Panel>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} sub="Paid to their PayPal" />
+        <Stat label="Gross sales" value={money(Number(balance?.gross_sales_paise ?? 0))} sub="All time, in rupees credited" />
         <Stat label="PayPal" value={p.paypal_email ?? "Not connected"} sub={p.paypal_connected_at ? `Since ${dateFmt.format(new Date(p.paypal_connected_at))}` : "Their pages can't take orders"} />
         <Stat label="Plan" value={currentTier(p)} sub={p.plan_interval ? `Billed ${p.plan_interval}ly` : undefined} />
       </div>
@@ -56,7 +56,7 @@ export default async function AdminCreator({ params }: PageProps<"/admin/creator
         <CountryForm creatorId={p.id} country={p.residence_country} />
       </Panel>
       <h2 className="text-[20px] font-semibold">Ledger</h2>
-      <LedgerTable entries={(entries ?? []) as LedgerEntry[]} currency={p.store_currency} />
+      <LedgerTable entries={(entries ?? []) as LedgerEntry[]} currency="INR" />
     </>
   );
 }

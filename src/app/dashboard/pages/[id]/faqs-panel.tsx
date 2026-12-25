@@ -20,7 +20,7 @@ const SUGGESTIONS = [
   },
   {
     question: "What payment methods are accepted?",
-    answer: "UPI, debit and credit cards, and netbanking, through Razorpay. Buyers outside India can pay with an international card.",
+    answer: "Any debit or credit card, from India or abroad, through Razorpay. Prices are in US dollars.",
   },
   {
     question: "Can I get a refund?",

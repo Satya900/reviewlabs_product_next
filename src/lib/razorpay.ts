@@ -49,6 +49,11 @@ export type RazorpayPaymentEntity = {
   currency: string;
   status: "created" | "authorized" | "captured" | "refunded" | "failed" | string;
   method?: string;
+  // For a payment not in INR: the rupees it was converted to, which Razorpay
+  // settles and charges its fee on.
+  base_amount?: number | null;
+  base_currency?: string | null;
+  international?: boolean;
   // Razorpay's charge, including its GST, once the payment is captured.
   fee?: number | null;
   tax?: number | null;

@@ -138,8 +138,8 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
         <Field label="Email" hint="Your files will be sent here">
           <input type="email" required value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} className={inputClass} autoComplete="email" />
         </Field>
-        <Field label="Phone">
-          <input type="tel" required value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} className={inputClass} autoComplete="tel" placeholder="98765 43210" />
+        <Field label="Phone, with country code">
+          <input type="tel" required value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} className={inputClass} autoComplete="tel" placeholder="+1 555 010 0199" />
         </Field>
         {fields.map((f) => (
           <Field key={f.id} label={f.required ? f.label : `${f.label} (optional)`}>
@@ -252,7 +252,7 @@ export function CheckoutForm({ page, fields, preview, offer, sellerName, coupons
           <Button type={preview ? "button" : "submit"} variant="hero" className="w-full" loading={busy} disabled={busy}>
             {busy ? "Opening payment" : `${page.buttonLabel}: ${money(payable)}`}
           </Button>
-          <p className="text-center text-[12px] text-muted">Secured by Razorpay · UPI, cards, netbanking or an international card</p>
+          <p className="text-center text-[12px] text-muted">Secured by Razorpay · Pay in US dollars with any debit or credit card</p>
         </div>
         </fieldset>
 
