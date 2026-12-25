@@ -23,7 +23,7 @@ export default function HowItWorks() {
             items={[
               { title: "Create your account", body: "Sign up with your email and a password and you're straight in. It's free. Verify your email with one click before you publish." },
               { title: "Make your page", body: <>Add a title, price, description, cover and the file. Add testimonials and an FAQ if you like. Turn it live when it looks right. Already on Superprofile? <Link href="/import" className="link">Import your page</Link> instead.</> },
-              { title: "Share and get paid", body: "Post the page link, or your storefront link with all your products. Orders and your balance update on their own." },
+              { title: "Share and get paid", body: "Post the page link, or your storefront link with all your products. Orders and earnings update on their own, and every Monday your earnings are paid to your bank." },
             ]}
           />
         </div>
@@ -33,7 +33,7 @@ export default function HowItWorks() {
         <SectionHead kicker="For your buyer" title="Paying takes under a minute." />
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <FeatureCard icon="page" title="1. Open your link">They see your product, price and what&apos;s included.</FeatureCard>
-          <FeatureCard icon="upi" title="2. Pay">Name and email, then PayPal or a card. The money goes to your PayPal.</FeatureCard>
+          <FeatureCard icon="upi" title="2. Pay">Name and email, then any debit or credit card, in US dollars.</FeatureCard>
           <FeatureCard icon="bolt" title="3. Download">The download button appears straight away, and a receipt arrives by email.</FeatureCard>
           <FeatureCard icon="infinity" title="4. Come back anytime">Their link keeps working. Lost it? They get it again by email.</FeatureCard>
         </div>
@@ -45,11 +45,11 @@ export default function HowItWorks() {
           <CheckList
             dark
             items={[
-              "An order only counts as paid after PayPal confirms it to our server",
+              "An order only counts as paid after the payment gateway confirms it to our server",
               "If the buyer closes the tab mid-payment, they still get their file once the money arrives",
-              "A background check asks PayPal about orders that haven't settled",
+              "A background check asks the payment gateway about orders and refunds we haven't heard back on",
               "Receipts are sent once, even when updates arrive twice",
-              "Every sale, PayPal fee and refund is recorded, line by line",
+              "Every sale, gateway charge, refund and payout is recorded, line by line",
             ]}
           />
         </div>

@@ -24,7 +24,7 @@ export const site = {
   proYearlyPaise: 1999000,
   trialDays: 7,
   refundWindowDays: 7,
-  policiesUpdated: "13 December 2026",
+  policiesUpdated: "25 December 2026",
 };
 
 export const legalLinks = [

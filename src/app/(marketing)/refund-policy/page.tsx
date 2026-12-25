@@ -13,7 +13,7 @@ export default function RefundPolicy() {
     <LegalPage
       title="Refund and cancellation policy"
 
-      intro="Products sold on this site are digital files delivered instantly, so they cannot be taken back once downloaded. You still get a refund when something has gone wrong on our side or the creator's. You pay the creator directly through PayPal, so refunds come from the creator's PayPal account."
+      intro={`Products sold on this site are digital files delivered instantly, so they cannot be taken back once downloaded. You still get a refund when something has gone wrong on our side or the creator's. Payments are collected by ${site.legalName} through Razorpay on the creator's behalf, so refunds are issued by us, to the card you paid with.`}
     >
       <Clause n={1} title="When you get a refund">
         <ul>
@@ -33,16 +33,16 @@ export default function RefundPolicy() {
       <Clause n={3} title="How to ask">
         <p>
           Email <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> within {site.refundWindowDays} days of purchase.
-          Include your order ID from the receipt email and a short description of the problem. We reply within one working day
-          and pass approved refunds to the creator, who issues them. You can also reply to your receipt email to reach the
-          creator directly.
+          Include your order ID from the receipt email and a short description of the problem. We reply within one working day,
+          check with the creator where needed, and issue approved refunds. You can also reply to your receipt email to reach
+          the creator directly.
         </p>
       </Clause>
       <Clause n={4} title="How refunds are paid">
         <p>
-          The creator refunds you through PayPal, to the PayPal account or card you paid with. PayPal and your card issuer
-          decide how long it takes to show. A full refund ends your access to the files. If a refund you are owed does not
-          arrive, you can also open a dispute with PayPal.
+          We refund you through Razorpay, in US dollars, to the card you paid with. It usually shows within 5 to 7 working
+          days; your card issuer decides exactly when, and any currency conversion your bank applied is up to them. A full
+          refund ends your access to the files. The refunded amount comes off the creator&apos;s earnings.
         </p>
       </Clause>
       <Clause n={5} title="Orders cannot be cancelled">

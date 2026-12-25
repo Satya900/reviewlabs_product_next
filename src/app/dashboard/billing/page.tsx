@@ -9,8 +9,6 @@ import {
   inUnpaidTrial,
   isNewAccount,
   upgradeQuote,
-  GATEWAY_FEE_LABEL,
-
   planName,
   planProvider,
   platformFeePercent,
@@ -76,7 +74,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
 
   return (
     <>
-      <PageTitle sub={`${provider === "razorpay" ? "Prices in rupees, GST included, billed through Razorpay" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; buyers pay your PayPal, which charges ${GATEWAY_FEE_LABEL}.`}>
+      <PageTitle sub={`${provider === "razorpay" ? "Prices in rupees, GST included, billed through Razorpay" : "Prices in US dollars, billed through PayPal"}. ${customFee ? `Your custom platform fee is ${customFee}% per sale` : "0% platform fee on every sale"}; on sales, the payment gateway's charge is passed on at cost.`}>
         Plan and billing
       </PageTitle>
       {returned && <Notice tone={returned.tone}>{returned.text}</Notice>}

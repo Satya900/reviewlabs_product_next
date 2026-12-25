@@ -8,7 +8,8 @@ import { site } from "./site.ts";
 // database). Creator unlocks unlimited selling; Pro adds the growth tools
 // (AutoDM, email broadcasts, coupons, add-on offer, advanced analytics, no
 // branding). Without a plan or trial the creator's store is offline. No
-// platform fee on sales: buyers pay the creator's PayPal, which takes its fee.
+// platform fee on sales: buyers pay us by card and the payment gateway's
+// charge is passed on to the creator at cost.
 
 export type Tier = "creator" | "pro";
 export type Interval = "month" | "year";
@@ -38,9 +39,9 @@ export const planPrices = (currency: PlanCurrency = "USD") => (currency === "INR
 export const TRIAL_DAYS = site.trialDays;
 // What the trial includes (the database enforces the same numbers, migration 0035).
 export const TRIAL_LIMITS = { pages: 1, leadMagnets: 1 } as const;
-// PayPal's own fee, charged in the creator's PayPal account (it varies by
-// country and payment method).
-export const GATEWAY_FEE_LABEL = "PayPal's standard fee";
+// The payment gateway's charge on a sale, passed on at cost (it depends on the
+// buyer's card).
+export const GATEWAY_FEE_LABEL = "Gateway charge at cost";
 
 const money = (minor: number, currency: PlanCurrency) =>
   currency === "INR" ? `₹${(minor / 100).toLocaleString("en-IN")}` : `$${(minor / 100).toLocaleString("en-US")}`;
@@ -148,7 +149,7 @@ export const premiumCopy: Record<PremiumFeature, { title: string; body: string; 
 export const creatorFeatures = [
   "Unlimited product pages and lead magnets",
   "0% platform fee on every sale",
-  "PayPal and card checkout, paid straight to your PayPal",
+  "Card checkout in US dollars, with weekly payouts to your bank",
   "Instant delivery and lifetime download links",
   "Link-in-bio storefront at reviewlabs.space/@you",
   "Custom checkout questions, testimonials and FAQ",
@@ -178,14 +179,14 @@ export const planMatrix: { group: string; rows: { feature: string; creator: Plan
       { feature: "Monthly", creator: `${priceLabel("creator", "month")}/month`, pro: `${priceLabel("pro", "month")}/month` },
       { feature: "Yearly (2 months free)", creator: `${priceLabel("creator", "year")}/year`, pro: `${priceLabel("pro", "year")}/year` },
       { feature: "Platform fee per sale", creator: "0%", pro: "0%" },
-      { feature: "Payment fee (charged by PayPal)", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
+      { feature: "Payment gateway charge", creator: GATEWAY_FEE_LABEL, pro: GATEWAY_FEE_LABEL },
     ],
   },
   {
     group: "Sell",
     rows: [
       { feature: "Product pages and lead magnets", creator: "Unlimited", pro: "Unlimited" },
-      { feature: "PayPal and card checkout, paid straight to your PayPal", creator: true, pro: true },
+      { feature: "Card checkout in US dollars, with weekly payouts to your bank", creator: true, pro: true },
       { feature: "Files and links (Notion, Drive, Canva, groups) as products", creator: true, pro: true },
       { feature: "Custom checkout questions, testimonials and FAQ", creator: true, pro: true },
       { feature: "Instant delivery and lifetime download links", creator: true, pro: true },

@@ -6,7 +6,7 @@ import { softwareJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
   title: "Pricing",
-  description: `Reviewlabs plans: Creator ${priceLabel("creator", "month")}/month and Pro ${priceLabel("pro", "month")}/month (${priceLabel("creator", "month", "INR")} and ${priceLabel("pro", "month", "INR")} in India). 7-day free trial, 0% platform fee.`,
+  description: `Reviewlabs plans: Creator ${priceLabel("creator", "month")}/month and Pro ${priceLabel("pro", "month")}/month. 7-day free trial, 0% platform fee, weekly payouts.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -44,7 +44,7 @@ export default function Pricing() {
       <PageHero
         kicker="Pricing"
         title="0% platform fee. Keep what you sell."
-        sub="Two simple plans in US dollars (in rupees if you live in India), and we never take a cut of your sales. Buyers pay your PayPal directly; PayPal charges its own fee there."
+        sub="Two simple plans in US dollars, and we never take a cut of your sales. Buyers pay by card; the payment gateway's charge is passed on at cost."
       />
 
       <Section className="pt-4 md:pt-8">
@@ -129,14 +129,14 @@ export default function Pricing() {
       <Section tone="soft">
         <SectionHead
           kicker="Getting paid"
-          title="Every sale goes straight to your PayPal."
-          sub="We take 0% and never hold your money. Your plan is billed separately and never taken from your sales."
+          title="From the buyer's card to your bank."
+          sub="We take 0% of your sales. Your plan is billed separately and never taken from your earnings."
         />
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
-            ["Buyer pays", "With their PayPal account or a card, on your product page."],
-            ["Money lands in your PayPal", "At once, minus PayPal's own fee. Nothing waits with us."],
-            ["File goes out", "The download appears on the thank-you page and in the buyer's inbox."],
+            ["Buyer pays", "In US dollars, with any debit or credit card, on your product page. The file goes out at once."],
+            ["Added to your earnings", "The sale, minus the payment gateway's charge, shows in your dashboard straight away."],
+            ["Paid to your bank", "Every Monday, for sales at least 7 days old, settled in your local currency."],
           ].map(([title, body], i) => (
             <div key={title} className="rounded-3xl border border-hairline bg-canvas p-6">
               <span className="num flex size-9 items-center justify-center rounded-full bg-primary text-[14px] font-semibold text-white">{i + 1}</span>
@@ -145,7 +145,7 @@ export default function Pricing() {
             </div>
           ))}
         </div>
-        <p className="mt-4 text-[13px] text-muted">PayPal&apos;s fee depends on your country and the buyer&apos;s; you see it in your PayPal account and on each sale in your dashboard.</p>
+        <p className="mt-4 text-[13px] text-muted">The gateway&apos;s charge depends on the buyer&apos;s card; you see it on each sale in your dashboard. Payouts are settled as the applicable rules and regulations require.</p>
       </Section>
 
       <Section>
@@ -153,15 +153,14 @@ export default function Pricing() {
           <SectionHead kicker="Questions" title="Pricing, answered." />
           <Faq
             items={[
-              { q: "Is there a free trial?", a: "Yes, 7 days, no card needed. Make one product page and one lead magnet and start selling with PayPal checkout and instant delivery. Choose Creator or Pro any time for unlimited pages and Pro tools; if you choose during the trial, billing starts when it ends." },
-              { q: "Do you take a cut of my sales?", a: "No. The platform fee is 0% on both plans. Buyers pay your PayPal directly, and PayPal takes its own fee there, as it does for any PayPal payment." },
+              { q: "Is there a free trial?", a: "Yes, 7 days, no card needed. Make one product page and one lead magnet and start selling with card checkout and instant delivery. Choose Creator or Pro any time for unlimited pages and Pro tools; if you choose during the trial, billing starts when it ends." },
+              { q: "Do you take a cut of my sales?", a: "No. The platform fee is 0% on both plans. The only charge on a sale is the payment gateway's, passed on at cost and shown on each sale." },
               { q: "What's the difference between Creator and Pro?", a: "Creator has everything you need to sell: unlimited products and lead magnets, your storefront, checkout, instant delivery, a sales dashboard and order exports. Pro adds the tools that grow sales: AutoDM (comment a keyword, get the link by DM), coupons, an add-on offer at checkout, advanced analytics with conversion and traffic sources, and no \"Made with Reviewlabs\" badge." },
-              { q: "What currency are plans in?", a: `US dollars: ${priceLabel("creator", "month")} a month or ${priceLabel("creator", "year")} a year for Creator, and ${priceLabel("pro", "month")} a month or ${priceLabel("pro", "year")} a year for Pro, billed through PayPal. If your PayPal pays in another currency, PayPal converts it.` },
-              { q: "I live in India. How do I pay?", a: `In rupees, through Razorpay with UPI AutoPay or a card: ${priceLabel("creator", "month", "INR")} a month or ${priceLabel("creator", "year", "INR")} a year for Creator, and ${priceLabel("pro", "month", "INR")} a month or ${priceLabel("pro", "year", "INR")} a year for Pro, GST included, with a GST invoice. PayPal can't take payments within India, so we use the country you choose when you sign up.` },
-              { q: "Monthly or yearly?", a: `Yearly costs the same as 10 months, so you get 2 months free: ${yearlySaving("creator")} saved on Creator and ${yearlySaving("pro")} on Pro. Both renew automatically through PayPal and can be cancelled from Plan and billing.` },
-              { q: "When do I get paid?", a: "Right away. Each buyer pays your PayPal account directly, so the money goes to your PayPal as soon as they pay and there are no payouts to request. PayPal sometimes holds payments to new PayPal accounts for a while; that's between you and PayPal." },
+              { q: "What currency are plans in?", a: `US dollars: ${priceLabel("creator", "month")} a month or ${priceLabel("creator", "year")} a year for Creator, and ${priceLabel("pro", "month")} a month or ${priceLabel("pro", "year")} a year for Pro. Where local rules require it, you are billed in your local currency at the price shown at checkout, with a tax invoice.` },
+              { q: "Monthly or yearly?", a: `Yearly costs the same as 10 months, so you get 2 months free: ${yearlySaving("creator")} saved on Creator and ${yearlySaving("pro")} on Pro. Both renew automatically and can be cancelled from Plan and billing.` },
+              { q: "When do I get paid?", a: "Every Monday. Sales that are at least 7 days old, minus the gateway charge and any refunds, are paid to the bank account you add in Settings. Small balances roll over to the next week. Payouts are settled in your local currency, as the applicable rules and regulations require, and you get an email with the bank reference." },
               { q: "What happens if I cancel?", a: "You keep your plan until the end of the period you paid for. After that your store goes offline until you subscribe again. Nothing is deleted." },
-              { q: "Who handles refunds?", a: "You do, from your PayPal account, because the buyer paid you directly. When you refund, the buyer's download links stop working automatically." },
+              { q: "Who handles refunds?", a: "Write to us and we refund the buyer's card. The refund comes off your earnings, and the buyer's download links stop working automatically." },
               { q: "Can I switch between Creator and Pro?", a: "Upgrade to Pro any time from Plan and billing, in one click. You pay only the difference for the days left in your current period, Pro turns on straight away, and your billing date stays the same. To move from Pro to Creator, write to us." },
               { q: "Do you offer custom pricing?", a: "Yes. If you sell at high volume or need help setting up, tell us your requirements on the Custom plan page and we'll get back to you." },
             ]}

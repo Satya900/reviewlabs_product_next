@@ -7,5 +7,4 @@ const names = new Intl.DisplayNames(["en"], { type: "region" });
 
 export const COUNTRIES: { code: string; name: string }[] = CODES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name));
 
-export const countryName = (code: string | null | undefined) => (code && CODES.includes(code) ? names.of(code) ?? code : null);
 export const isCountryCode = (code: string) => CODES.includes(code);

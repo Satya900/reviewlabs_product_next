@@ -10,8 +10,8 @@ export default async function AdminCreators() {
   await requireAdmin();
   const db = createAdminClient();
   const [{ data: profiles }, { data: balances }] = await Promise.all([
-    db.from("profiles").select("id, email, name, is_admin, plan, plan_status, plan_current_period_end, store_currency, paypal_email, email_verified_at, signup_attribution, created_at").order("created_at"),
-    db.from("creator_balances").select("creator_id, gross_sales_paise"),
+    db.from("profiles").select("id, email, name, is_admin, plan, plan_status, plan_current_period_end, store_currency, email_verified_at, signup_attribution, created_at").order("created_at"),
+    db.from("creator_balances").select("creator_id, gross_sales_paise, balance_paise"),
   ]);
   const { data: subPayments } = await db.from("subscription_payments").select("creator_id, amount_paise, currency").in("status", ["captured", "authorized"]);
   // Plan revenue in US dollars (payments from before the switch were in rupees).
@@ -36,7 +36,7 @@ export default async function AdminCreators() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle sub="Sales are paid straight to each creator's PayPal; nothing is owed to creators.">Creators</PageTitle>
+        <PageTitle sub="Buyers pay us through Razorpay; each creator's balance is what we owe them until it is paid out.">Creators</PageTitle>
         <Link href="/admin/creators/new" className={buttonClass.primary}>Add creator</Link>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -73,8 +73,8 @@ export default async function AdminCreators() {
           <thead>
             <tr>
               <th className={tableClass.th}>Creator</th>
-              <th className={tableClass.th}>PayPal</th>
               <th className={tableClass.th}>Plan</th>
+              <th className={`${tableClass.th} text-right`}>Balance owed</th>
               <th className={`${tableClass.th} text-right`}>Gross sales</th>
             </tr>
           </thead>
@@ -91,10 +91,8 @@ export default async function AdminCreators() {
                     </p>
                     {!p.is_admin && <p className="text-[12px] text-muted">From: {attributionLabel(p.signup_attribution as Attribution | null)}</p>}
                   </td>
-                  <td className={tableClass.td}>
-                    {p.paypal_email ?? <span className="font-medium text-accent-yellow">Not connected</span>}
-                  </td>
                   <td className={tableClass.td}>{p.is_admin ? "Admin" : { pro: `Pro (${p.plan_status})`, creator: `Creator (${p.plan_status})`, trial: "Trial", none: "No plan (offline)" }[currentTier(p)]}</td>
+                  <td className={cx(tableClass.td, "num text-right")}>{formatMoney(Number(b?.balance_paise ?? 0), "INR")}</td>
                   <td className={cx(tableClass.td, "num text-right")}>{formatMoney(Number(b?.gross_sales_paise ?? 0), "INR")}</td>
                 </tr>
               );

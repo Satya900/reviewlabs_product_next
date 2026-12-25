@@ -17,7 +17,7 @@ export default function DeliveryPolicy() {
     >
       <Clause n={1} title="How you receive your purchase">
         <p>
-          After PayPal confirms your payment, the thank-you page shows a download button and we email the same download
+          After Razorpay confirms your payment, the thank-you page shows a download button and we email the same download
           links to the address you entered at checkout. If the files are small enough (up to 10 MB in total), they are
           attached to the email as well. This usually takes less than a minute.
         </p>

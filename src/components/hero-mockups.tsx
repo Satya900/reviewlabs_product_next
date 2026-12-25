@@ -32,7 +32,7 @@ export function HeroMockups() {
             <span className="rounded-full bg-primary px-4 py-2 text-[13px] font-semibold">Buy now</span>
           </div>
           <div className="flex gap-2 text-[11px] text-on-dark-soft">
-            {["PayPal", "Cards"].map((m) => (
+            {["Debit cards", "Credit cards"].map((m) => (
               <span key={m} className="rounded-full border border-dark-line px-2 py-0.5">{m}</span>
             ))}
           </div>

@@ -91,11 +91,6 @@ export async function listRefunds(from: number, skip: number): Promise<RazorpayR
   return items;
 }
 
-export async function paymentRefunds(paymentId: string): Promise<RazorpayRefundEntity[]> {
-  const { items } = await api<{ items: RazorpayRefundEntity[] }>(`/payments/${encodeURIComponent(paymentId)}/refunds`);
-  return items;
-}
-
 export function createSubscription(input: {
   planId: string;
   interval: "month" | "year";

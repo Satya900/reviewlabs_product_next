@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { productJsonLd, siteJsonLd, softwareJsonLd } from "../src/lib/structured-data.ts";
 
-test("the software schema lists the monthly plans in dollars and rupees", () => {
+test("the software schema lists the monthly plans in dollars", () => {
   const data = JSON.parse(softwareJsonLd());
   assert.equal(data["@type"], "SoftwareApplication");
   const prices = data.offers.map((o: { price: string; priceCurrency: string }) => `${o.priceCurrency} ${o.price}`);
-  assert.deepEqual(prices, ["USD 9.00", "USD 29.00", "INR 799.00", "INR 1999.00"]);
+  assert.deepEqual(prices, ["USD 9.00", "USD 29.00"]);
 });
 
 test("the site schema names the organisation behind Reviewlabs", () => {

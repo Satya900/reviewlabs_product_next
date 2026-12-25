@@ -1,17 +1,13 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { refundCaptureId, verifyWebhook, type PayPalCapture, type PayPalWebhookEvent } from "@/lib/paypal";
-import { recordPayPalCapture, runPostPaymentTasks } from "@/lib/fulfilment";
+import { verifyWebhook, type PayPalWebhookEvent } from "@/lib/paypal";
 import { decimalStringToMinor } from "@/lib/money";
 import { env } from "@/lib/env";
 import { fetchAndSync, recordPlanPayment } from "@/lib/billing";
 import { getSubscription } from "@/lib/paypal";
 
-// PayPal webhook.
-// - Buyer payments: captures and refunds. Orders are also settled by the
-//   capture call and the reconcile job, so a missed delivery only delays
-//   things. Refunds are only seen here: creators issue them in their own PayPal.
-// - Plans: subscription changes and their payments (PAYMENT.SALE.*).
+// PayPal webhook, for plans: subscription changes and their payments
+// (PAYMENT.SALE.*). Buyers pay through Razorpay, not PayPal.
 export async function POST(request: Request) {
   if (!env.paypalEnabled() || !process.env.PAYPAL_WEBHOOK_ID) return NextResponse.json({ error: "Not configured" }, { status: 503 });
   const rawBody = await request.text();
@@ -51,46 +47,8 @@ export async function POST(request: Request) {
   }
 }
 
-type Link = { rel: string; href: string };
-
 async function handleEvent(event: PayPalWebhookEvent) {
-  const admin = createAdminClient();
   switch (event.event_type) {
-    case "PAYMENT.CAPTURE.COMPLETED": {
-      const capture = event.resource as unknown as PayPalCapture & { supplementary_data?: { related_ids?: { order_id?: string } } };
-      const paypalOrderId = capture.supplementary_data?.related_ids?.order_id;
-      if (!paypalOrderId) return;
-      const result = await recordPayPalCapture(paypalOrderId, capture);
-      if (result?.newly_paid) after(() => runPostPaymentTasks(result.order_id));
-      return;
-    }
-    case "PAYMENT.CAPTURE.DENIED": {
-      const capture = event.resource as { supplementary_data?: { related_ids?: { order_id?: string } } };
-      const paypalOrderId = capture.supplementary_data?.related_ids?.order_id;
-      if (paypalOrderId) await admin.rpc("mark_paypal_order_attempted", { p_paypal_order_id: paypalOrderId, p_failed: true });
-      return;
-    }
-    case "PAYMENT.CAPTURE.REFUNDED": {
-      // The resource is the refund; its "up" link names the capture.
-      const refund = event.resource as { id: string; status: string; amount: { value: string }; links?: Link[] };
-      const captureId = refundCaptureId(refund);
-      const amount = decimalStringToMinor(refund.amount.value);
-      if (!captureId || !amount) return;
-      const { error } = await admin.rpc("record_paypal_refund", { p_refund_id: refund.id, p_capture_id: captureId, p_amount_minor: amount, p_status: refund.status });
-      if (error) throw new Error(error.message);
-      return;
-    }
-    case "PAYMENT.CAPTURE.REVERSED": {
-      // A chargeback or reversal: the money went back to the buyer. The
-      // resource links to its capture, or is the capture itself.
-      const resource = event.resource as { id: string; amount: { value: string }; links?: Link[] };
-      const captureId = refundCaptureId(resource) ?? resource.id;
-      const amount = decimalStringToMinor(resource.amount.value);
-      if (!amount) return;
-      const { error } = await admin.rpc("record_paypal_refund", { p_refund_id: `reversal:${resource.id}`, p_capture_id: captureId, p_amount_minor: amount, p_status: "COMPLETED" });
-      if (error) throw new Error(error.message);
-      return;
-    }
     case "BILLING.SUBSCRIPTION.ACTIVATED":
     case "BILLING.SUBSCRIPTION.UPDATED":
     case "BILLING.SUBSCRIPTION.RE-ACTIVATED":

@@ -1,5 +1,5 @@
 import { site } from "./site.ts";
-import { planPrices, type PlanCurrency } from "./plans.ts";
+import { planPrices } from "./plans.ts";
 
 // Schema.org JSON-LD for search engines and AI answers, serialised for a
 // <script type="application/ld+json"> tag.
@@ -41,17 +41,15 @@ export function siteJsonLd(): string {
   });
 }
 
-// The product and its plans, in both billing currencies.
+// The product and its plans, at the US dollar prices the site shows.
 export function softwareJsonLd(): string {
-  const offers = (["USD", "INR"] as PlanCurrency[]).flatMap((currency) =>
-    (["creator", "pro"] as const).map((tier) => ({
-      "@type": "Offer",
-      name: `${tier === "pro" ? "Pro" : "Creator"} plan, monthly${currency === "INR" ? " (India)" : ""}`,
-      price: (planPrices(currency)[tier].month / 100).toFixed(2),
-      priceCurrency: currency,
-      url: `${BASE}/pricing`,
-    })),
-  );
+  const offers = (["creator", "pro"] as const).map((tier) => ({
+    "@type": "Offer",
+    name: `${tier === "pro" ? "Pro" : "Creator"} plan, monthly`,
+    price: (planPrices("USD")[tier].month / 100).toFixed(2),
+    priceCurrency: "USD",
+    url: `${BASE}/pricing`,
+  }));
   return json({
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",

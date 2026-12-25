@@ -30,8 +30,6 @@ export function rupeesToPaise(input: string): number | null {
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
 
-export const parseMoney = rupeesToPaise;
-
 export function paiseToRupeesString(paise: number): string {
   return (paise / 100).toFixed(2).replace(/\.00$/, "");
 }
