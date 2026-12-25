@@ -7,7 +7,6 @@ import { fetchAndSync, syncPlanPayments } from "@/lib/billing";
 import { reconcileRazorpaySubscription } from "@/lib/billing-razorpay";
 import { subscriptionProvider } from "@/lib/plans";
 import { syncAllAccounts } from "@/lib/autodm-runner";
-import { runWeeklyPayouts, syncOpenPayouts } from "@/lib/payouts";
 import { sendTrialEmails } from "@/lib/trial-emails";
 import { sendInvoiceEmails } from "@/lib/invoices";
 import { processBroadcasts } from "@/lib/broadcasts";
@@ -24,7 +23,7 @@ export async function GET(request: Request) {
 async function reconcile() {
   const admin = createAdminClient();
   const now = Date.now();
-  const summary = { checked: 0, recovered: 0, refundsSynced: 0, payoutsSent: 0, payoutsSynced: 0, plansChecked: 0, postPaymentRetried: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
+  const summary = { checked: 0, recovered: 0, refundsSynced: 0, plansChecked: 0, postPaymentRetried: 0, autodmSent: 0, trialEmails: 0, invoicesIssued: 0, invoicesEmailed: 0, broadcastEmails: 0, errors: 0 };
 
   if (env.razorpayEnabled()) {
     // 1. Unpaid orders 10 minutes to 3 days old: ask Razorpay what happened
@@ -86,20 +85,6 @@ async function reconcile() {
       }
       if (items.length < 100) break;
     }
-  }
-
-  // 1c. Creator payouts (RazorpayX only): bring open payouts up to date, then
-  //     the Monday run, which pays each due creator once a week.
-  try {
-    const synced = await syncOpenPayouts();
-    summary.payoutsSynced += synced.synced;
-    summary.errors += synced.errors;
-    const weekly = await runWeeklyPayouts(now);
-    summary.payoutsSent += weekly.paid;
-    summary.errors += weekly.errors;
-  } catch (e) {
-    summary.errors++;
-    console.error("[reconcile] payouts:", (e as Error).message);
   }
 
   // 2. Paid orders whose receipt didn't go out.

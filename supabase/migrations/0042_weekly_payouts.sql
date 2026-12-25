@@ -1,8 +1,8 @@
 -- Weekly creator payouts. A sale (and its fees) becomes payable 7 days after
 -- the payment: that covers the refund window and the T+7 settlement of
--- international cards. Every Monday each creator's payable balance is paid to
--- their bank or UPI: through RazorpayX once it's set up, by hand (bank
--- transfer, then "mark paid" with the UTR) until then.
+-- international cards. Every Monday each creator's payable balance, in rupees,
+-- is paid by hand to their Indian bank account or UPI ID (bank transfer, then
+-- "mark paid" with the UTR).
 --
 -- Payout details are written by the server only (validated there); the PAN is
 -- kept for tax on creators' sales (TCS/TDS for e-commerce operators).

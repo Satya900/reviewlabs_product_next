@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { createCreatorAccount, grantCreatorPlan, markEmailVerified, markPayoutPaid, payCreatorNow, refundOrder, setPayoutsPaused, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
+import { createCreatorAccount, grantCreatorPlan, markEmailVerified, markPayoutPaid, refundOrder, setPayoutsPaused, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
 import { COUNTRIES } from "@/lib/countries";
 import Link from "next/link";
 import { Button, Field, FormMessage, Notice, buttonClass, cx, inputClass } from "@/components/ui";
@@ -182,19 +182,11 @@ export function RefundForm({ orderId }: { orderId: string }) {
   );
 }
 
-// A due payout: record a bank transfer with its UTR, or (RazorpayX) pay now.
-export function PayoutActions({ creatorId, amount, razorpayx }: { creatorId: string; amount: string; razorpayx: boolean }) {
+// A due payout: after sending the bank transfer, record it with its UTR.
+export function PayoutActions({ creatorId, amount }: { creatorId: string; amount: string }) {
   const [markState, markAction, marking] = useActionState(markPayoutPaid, null);
-  const [payState, payAction, paying] = useActionState(payCreatorNow, null);
   return (
     <div className="w-60 space-y-3">
-      {razorpayx && (
-        <form action={payAction} onSubmit={(e) => { if (!confirm("Send this payout through RazorpayX now?")) e.preventDefault(); }} className="space-y-2">
-          <input type="hidden" name="creator_id" value={creatorId} />
-          <Button loading={paying} type="submit" disabled={paying} className="w-full">{paying ? "Sending" : "Pay now (RazorpayX)"}</Button>
-          <FormMessage state={payState} />
-        </form>
-      )}
       <form action={markAction} className="space-y-2">
         <input type="hidden" name="creator_id" value={creatorId} />
         <input name="amount" defaultValue={amount} placeholder="Amount sent" inputMode="decimal" className={inputClass} />

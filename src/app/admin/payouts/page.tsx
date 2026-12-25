@@ -5,7 +5,7 @@ import { formatPaise } from "@/lib/money";
 import { EmptyState, Notice, PageTitle, Stat, buttonClass, tableClass } from "@/components/ui";
 import { CopyButton } from "@/components/copy-button";
 import { PayoutsTable } from "@/components/payouts-table";
-import { duePayouts, payoutsEnabled } from "@/lib/payouts";
+import { duePayouts } from "@/lib/payouts";
 import { PAYOUT_HOLD_DAYS, PAYOUT_MIN_PAISE, maskAccountNumber, nextPayoutDate } from "@/lib/bank-details";
 import type { Payout } from "@/lib/types";
 import { PayoutActions } from "../forms";
@@ -15,7 +15,6 @@ const dayFmt = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric
 export default async function AdminPayouts() {
   await requireAdmin();
   const db = createAdminClient();
-  const razorpayx = payoutsEnabled();
   const [due, { data: payouts }, { data: missing }] = await Promise.all([
     duePayouts(),
     db.from("payouts").select("*, profiles!payouts_creator_id_fkey(email)").order("created_at", { ascending: false }).limit(200),
@@ -32,14 +31,10 @@ export default async function AdminPayouts() {
       <PageTitle sub={`Every Monday, creators are paid their earnings from sales at least ${PAYOUT_HOLD_DAYS} days old, minus fees and refunds, if that's at least ${formatPaise(PAYOUT_MIN_PAISE)}.`}>
         Payouts
       </PageTitle>
-      {razorpayx ? (
-        <Notice tone="good">RazorpayX is connected: the due list below is paid automatically on {dayFmt.format(nextPayoutDate())} from 10:00.</Notice>
-      ) : (
-        <Notice tone="warn">
-          RazorpayX isn&apos;t connected, so payouts are by hand: send each one from your bank (or upload the CSV as a bulk transfer), then
-          mark it paid with the UTR. The creator gets an email.
-        </Notice>
-      )}
+      <Notice tone="warn">
+        Payouts are sent by hand: send each one from the bank (or upload the CSV as a bulk transfer), then mark it paid with the UTR.
+        The creator gets an email.
+      </Notice>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Due now" value={formatPaise(dueTotal)} sub={`${due.length} creator${due.length === 1 ? "" : "s"}`} />
         <Stat label="Next payout day" value={dayFmt.format(nextPayoutDate())} />
@@ -84,7 +79,7 @@ export default async function AdminPayouts() {
                     )}
                   </td>
                   <td className={`${tableClass.td} align-top`}>
-                    <PayoutActions creatorId={d.id} amount={(d.available_paise / 100).toFixed(2)} razorpayx={razorpayx} />
+                    <PayoutActions creatorId={d.id} amount={(d.available_paise / 100).toFixed(2)} />
                   </td>
                 </tr>
               ))}

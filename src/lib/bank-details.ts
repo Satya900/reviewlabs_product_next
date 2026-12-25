@@ -80,16 +80,10 @@ export function maskAccountNumber(value: string): string {
 const IST_MS = 5.5 * 3600_000;
 const PAYOUT_HOUR_IST = 10;
 
-// Payouts go out on Mondays from 10:00 IST. The next run at or after `now`.
+// Payouts are sent on Mondays from 10:00 IST. The next one at or after `now`.
 export function nextPayoutDate(now = Date.now()): Date {
   const ist = new Date(now + IST_MS);
   const daysToMonday = (8 - ist.getUTCDay()) % 7;
   const run = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + daysToMonday, PAYOUT_HOUR_IST) - IST_MS;
   return new Date(run >= now ? run : run + 7 * 86_400_000);
-}
-
-// True during a Monday from 10:00 IST to midnight: the weekly run's window.
-export function inPayoutWindow(now = Date.now()): boolean {
-  const ist = new Date(now + IST_MS);
-  return ist.getUTCDay() === 1 && ist.getUTCHours() >= PAYOUT_HOUR_IST;
 }

@@ -3,19 +3,13 @@ import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { formatPaise } from "@/lib/money";
-import { PAYOUT_HOLD_DAYS, PAYOUT_MIN_PAISE, inPayoutWindow, maskAccountNumber } from "@/lib/bank-details";
+import { PAYOUT_HOLD_DAYS, PAYOUT_MIN_PAISE, maskAccountNumber } from "@/lib/bank-details";
 
-// Weekly creator payouts. Every Monday each creator's payable balance (sales
-// older than PAYOUT_HOLD_DAYS, minus refunds and fees) of at least ₹500 goes to
-// their bank or UPI: through RazorpayX once it's set up, otherwise an admin
-// pays by bank transfer and records it with the UTR (recordManualPayout).
-//
-// RazorpayX: the ledger is debited before anything is sent (start_payout),
-// every request carries the payout id as its idempotency key, and RazorpayX's
-// status comes back through finish_payout, which puts the money back on the
-// balance if a payout fails.
-const UPI_MAX_PAISE = 1_00_000_00; // ₹1,00,000 per UPI payout
-const IMPS_MAX_PAISE = 5_00_000_00; // ₹5,00,000 per IMPS payout, NEFT above
+// Weekly creator payouts, by hand. Every Monday an admin opens the due list
+// (creators whose sales older than PAYOUT_HOLD_DAYS, minus refunds and fees,
+// come to at least PAYOUT_MIN_PAISE), sends each one from the bank (one by one
+// or with the bulk-transfer CSV) and records it with the UTR. Recording debits
+// the ledger and emails the creator.
 
 export type PayoutProfile = {
   id: string;
@@ -28,229 +22,22 @@ export type PayoutProfile = {
   payout_ifsc: string | null;
 };
 
-type Destination = {
-  method: "upi" | "bank_transfer";
-  mode: "UPI" | "IMPS" | "NEFT";
-  label: string;
-  maxPaise: number;
-  fundAccount: Record<string, unknown>;
-};
+type Destination = { method: "upi" | "bank_transfer"; mode: "UPI" | "IMPS"; label: string };
 
-export type RazorpayXPayout = {
-  id: string;
-  status: string;
-  amount: number;
-  utr?: string | null;
-  fees?: number | null;
-  reference_id?: string | null;
-  failure_reason?: string | null;
-  status_details?: { description?: string | null; reason?: string | null } | null;
-  notes?: Record<string, string> | unknown[];
-};
-
-class RazorpayXError extends Error {
-  constructor(message: string, readonly status: number, readonly definitive: boolean) {
-    super(message);
-  }
-}
-
-export function payoutsEnabled() {
-  return Boolean(env.razorpayxAccountNumber() && process.env.RAZORPAYX_KEY_ID && process.env.RAZORPAYX_KEY_SECRET);
-}
-
-async function razorpayx<T>(path: string, init: { method?: string; body?: unknown; idempotencyKey?: string } = {}): Promise<T> {
-  const auth = Buffer.from(`${env.razorpayxKeyId()}:${env.razorpayxKeySecret()}`).toString("base64");
-  let res: Response;
-  try {
-    res = await fetch(`https://api.razorpay.com/v1${path}`, {
-      method: init.method ?? "GET",
-      headers: {
-        authorization: `Basic ${auth}`,
-        "content-type": "application/json",
-        ...(init.idempotencyKey ? { "X-Payout-Idempotency": init.idempotencyKey } : {}),
-      },
-      body: init.body ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(20_000),
-      cache: "no-store",
-    });
-  } catch (e) {
-    throw new RazorpayXError(`RazorpayX unreachable: ${(e as Error).message}`, 0, false);
-  }
-  const data = (await res.json().catch(() => ({}))) as T & { error?: { description?: string; code?: string } };
-  if (!res.ok) {
-    // 400 means RazorpayX looked at the request and refused it (bad IFSC, bad
-    // UPI ID, ...). Anything else (auth, rate limit, outage) may succeed later.
-    const definitive = res.status === 400;
-    throw new RazorpayXError(data.error?.description ?? `RazorpayX error ${res.status}`, res.status, definitive);
-  }
-  return data;
-}
-
-// Names RazorpayX accepts: letters, digits, spaces and a little punctuation.
-function cleanName(value: string | null | undefined, max: number) {
-  return (value ?? "").normalize("NFKD").replace(/[^\p{L}\p{N} .'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max);
-}
+export type PayResult = { ok: true; payoutId: string; amountPaise: number; status: string } | { ok: false; reason: string };
 
 function maskUpi(vpa: string) {
   const [user, handle] = vpa.split("@");
   return `UPI ${user.slice(0, 2)}***@${handle}`;
 }
 
-// UPI if the creator added one (instant and cheapest), otherwise IMPS/NEFT to their bank.
+// UPI if the creator added one, otherwise their bank account.
 export function destinationFor(p: PayoutProfile): Destination | null {
-  const contactName = cleanName(p.name || p.payout_account_name, 50);
-  const contact = {
-    name: contactName.length >= 3 ? contactName : "Reviewlabs creator",
-    email: p.email,
-    type: "vendor",
-    reference_id: p.id,
-  };
-  if (p.payout_upi) {
-    return {
-      method: "upi",
-      mode: "UPI",
-      label: maskUpi(p.payout_upi),
-      maxPaise: UPI_MAX_PAISE,
-      fundAccount: { account_type: "vpa", vpa: { address: p.payout_upi }, contact },
-    };
-  }
-  const holder = cleanName(p.payout_account_name, 120);
-  if (p.payout_account_number && p.payout_ifsc && holder.length >= 4) {
-    return {
-      method: "bank_transfer",
-      mode: "IMPS",
-      label: `A/c ${maskAccountNumber(p.payout_account_number)} (${p.payout_ifsc})`,
-      maxPaise: 10_00_00_000_00, // NEFT has no practical cap for us
-      fundAccount: {
-        account_type: "bank_account",
-        bank_account: { name: holder, ifsc: p.payout_ifsc, account_number: p.payout_account_number },
-        contact,
-      },
-    };
+  if (p.payout_upi) return { method: "upi", mode: "UPI", label: maskUpi(p.payout_upi) };
+  if (p.payout_account_number && p.payout_ifsc && p.payout_account_name) {
+    return { method: "bank_transfer", mode: "IMPS", label: `A/c ${maskAccountNumber(p.payout_account_number)} (${p.payout_ifsc})` };
   }
   return null;
-}
-
-type PayoutRow = {
-  id: string;
-  creator_id: string;
-  amount_paise: number;
-  mode: string;
-  fund_account: Record<string, unknown>;
-  razorpay_payout_id: string | null;
-  attempts: number;
-};
-
-export type PayResult = { ok: true; payoutId: string; amountPaise: number; status: string } | { ok: false; reason: string };
-
-// Pays the creator's available balance (up to maxPaise) through RazorpayX.
-// Used by the admin "Pay now" button.
-export async function payCreator(creatorId: string, opts: { createdBy?: string | null; maxPaise?: number; minPaise?: number } = {}): Promise<PayResult> {
-  if (!payoutsEnabled()) return { ok: false, reason: "RazorpayX isn't set up (RAZORPAYX_KEY_ID, RAZORPAYX_KEY_SECRET or RAZORPAYX_ACCOUNT_NUMBER is empty)." };
-  const db = createAdminClient();
-  const { data: profile } = await db
-    .from("profiles")
-    .select("id, email, name, pan, is_admin, email_verified_at, payout_upi, payout_account_name, payout_account_number, payout_ifsc, payouts_paused")
-    .eq("id", creatorId)
-    .maybeSingle();
-  if (!profile) return { ok: false, reason: "Creator not found." };
-  if (profile.payouts_paused) return { ok: false, reason: "Payouts are paused for this creator." };
-  if (!profile.email_verified_at && !profile.is_admin) return { ok: false, reason: "This creator hasn't verified their email yet." };
-  if (!profile.pan) return { ok: false, reason: "This creator hasn't added their PAN yet." };
-  const dest = destinationFor(profile);
-  if (!dest) return { ok: false, reason: "No valid UPI ID or bank account saved." };
-
-  // UPI is capped per payout; a bank account takes bigger amounts over IMPS/NEFT.
-  const max = Math.min(opts.maxPaise ?? Number.MAX_SAFE_INTEGER, dest.maxPaise);
-  const { data, error } = await db
-    .rpc("start_payout", {
-      p_creator_id: creatorId,
-      p_min_paise: opts.minPaise ?? PAYOUT_MIN_PAISE,
-      p_max_paise: Math.min(max, 2_147_483_647),
-      p_method: dest.method,
-      p_mode: dest.mode,
-      p_destination_label: dest.label,
-      p_fund_account: dest.fundAccount,
-      p_created_by: opts.createdBy ?? null,
-    })
-    .maybeSingle<{ payout_id: string; amount_paise: number }>();
-  if (error) throw new Error(`start_payout failed: ${error.message}`);
-  if (!data) return { ok: false, reason: `Nothing to pay: under ${formatPaise(opts.minPaise ?? PAYOUT_MIN_PAISE)} available, or a payout is already on its way.` };
-
-  const mode = dest.mode === "IMPS" && data.amount_paise > IMPS_MAX_PAISE ? "NEFT" : dest.mode;
-  if (mode !== dest.mode) await db.from("payouts").update({ mode }).eq("id", data.payout_id);
-  const status = await sendPayout({
-    id: data.payout_id,
-    creator_id: creatorId,
-    amount_paise: data.amount_paise,
-    mode,
-    fund_account: dest.fundAccount,
-    razorpay_payout_id: null,
-    attempts: 0,
-  });
-  return { ok: true, payoutId: data.payout_id, amountPaise: data.amount_paise, status };
-}
-
-// Sends (or re-sends) a payout. Safe to repeat: RazorpayX returns the original
-// payout for a repeated idempotency key.
-async function sendPayout(row: PayoutRow): Promise<string> {
-  const db = createAdminClient();
-  try {
-    const payout = await razorpayx<RazorpayXPayout>("/payouts", {
-      method: "POST",
-      idempotencyKey: row.id,
-      body: {
-        account_number: env.razorpayxAccountNumber(),
-        amount: row.amount_paise,
-        currency: "INR",
-        mode: row.mode,
-        purpose: "payout",
-        fund_account: row.fund_account,
-        // Waits for funds instead of failing if the RazorpayX balance is low.
-        queue_if_low_balance: true,
-        reference_id: row.id,
-        narration: "Reviewlabs payout",
-        notes: { payout_id: row.id, creator_id: row.creator_id },
-      },
-    });
-    return await applyPayout(payout, row.id);
-  } catch (e) {
-    const err = e as RazorpayXError;
-    if (err instanceof RazorpayXError && err.definitive) {
-      return (await finish(row.id, "failed", null, null, err.message, null)) ?? "failed";
-    }
-    // Unknown outcome: keep it queued; syncOpenPayouts looks it up and retries.
-    await db.from("payouts").update({ attempts: row.attempts + 1, last_error: err.message }).eq("id", row.id);
-    console.error(`[payouts] send ${row.id}:`, err.message);
-    return "queued";
-  }
-}
-
-async function finish(id: string, status: string, rzpId: string | null, utr: string | null, reason: string | null, fees: number | null) {
-  const { data, error } = await createAdminClient().rpc("finish_payout", {
-    p_payout_id: id,
-    p_status: status,
-    p_razorpay_payout_id: rzpId,
-    p_utr: utr,
-    p_failure_reason: reason,
-    p_fees_paise: fees,
-  });
-  if (error) throw new Error(`finish_payout failed: ${error.message}`);
-  if (data === "processed" || data === "failed" || data === "reversed" || data === "cancelled") await notifyCreator(id);
-  return data as string | null;
-}
-
-// Applies a RazorpayX payout entity (API response or webhook) to our payout.
-export async function applyPayout(payout: RazorpayXPayout, ourId?: string): Promise<string> {
-  const notes = payout.notes && !Array.isArray(payout.notes) ? payout.notes : {};
-  const id = ourId ?? payout.reference_id ?? notes.payout_id;
-  if (!id || !/^[0-9a-f-]{36}$/.test(id)) return "ignored"; // a payout made outside Reviewlabs
-  // status_details can still describe an earlier state ("queued for low balance",
-  // "processed" on a later reversal), so only trust it when it explains a failure.
-  const staleDetail = ["low_balance", "payout_processed"].includes(payout.status_details?.reason ?? "");
-  const details = staleDetail ? null : payout.status_details?.description;
-  const reason = details || payout.failure_reason || (payout.status === "cancelled" ? "Cancelled in RazorpayX" : null);
-  return (await finish(id, payout.status, payout.id, payout.utr ?? null, reason, payout.fees ?? null)) ?? "ignored";
 }
 
 // Emails the creator once per final status (a sent payout can later be reversed).
@@ -296,46 +83,6 @@ async function notifyCreator(payoutId: string) {
   }
 }
 
-// Brings open payouts up to date: re-sends ones whose request never got an
-// answer, and asks RazorpayX about ones still processing (missed webhooks).
-export async function syncOpenPayouts(limit = 50) {
-  if (!payoutsEnabled()) return { synced: 0, errors: 0 };
-  const db = createAdminClient();
-  const summary = { synced: 0, errors: 0 };
-  const { data: open } = await db
-    .from("payouts")
-    .select("id, creator_id, amount_paise, mode, fund_account, razorpay_payout_id, attempts")
-    .eq("provider", "razorpayx")
-    .in("status", ["queued", "processing"])
-    .lt("updated_at", new Date(Date.now() - 2 * 60_000).toISOString())
-    .order("created_at", { ascending: true })
-    .limit(limit);
-
-  for (const row of (open ?? []) as PayoutRow[]) {
-    try {
-      if (row.razorpay_payout_id) {
-        await applyPayout(await razorpayx<RazorpayXPayout>(`/payouts/${row.razorpay_payout_id}`), row.id);
-      } else {
-        // Did RazorpayX create it before the connection dropped?
-        const found = await razorpayx<{ items: RazorpayXPayout[] }>(
-          `/payouts?account_number=${encodeURIComponent(env.razorpayxAccountNumber()!)}&reference_id=${row.id}`,
-        );
-        if (found.items?.length) await applyPayout(found.items[0], row.id);
-        else await sendPayout(row);
-      }
-      summary.synced++;
-    } catch (e) {
-      summary.errors++;
-      console.error(`[payouts] sync ${row.id}:`, (e as Error).message);
-    }
-  }
-  return summary;
-}
-
-// ---------------------------------------------------------------- manual mode
-// Until RazorpayX is connected, an admin pays the week's due payouts from the
-// bank (one by one or with a bulk-transfer file) and records each UTR here.
-
 // Records a payout the admin already sent by hand, then emails the creator.
 export async function recordManualPayout(creatorId: string, amountPaise: number, utr: string, adminId: string): Promise<PayResult> {
   const db = createAdminClient();
@@ -361,8 +108,6 @@ export async function recordManualPayout(creatorId: string, amountPaise: number,
   return { ok: true, payoutId: payoutId as string, amountPaise, status: "processed" };
 }
 
-// ---------------------------------------------------------------- the weekly run
-
 export type DuePayout = PayoutProfile & { available_paise: number; destination: string | null };
 
 // Creators to pay this week: payable balance of at least ₹500, payout details
@@ -385,36 +130,4 @@ export async function duePayouts(): Promise<DuePayout[]> {
     .filter((p) => !p.payouts_paused && p.pan && (p.email_verified_at || p.is_admin) && !busy.has(p.id))
     .map((p) => ({ ...(p as PayoutProfile), available_paise: available.get(p.id) ?? 0, destination: destinationFor(p as PayoutProfile)?.label ?? null }))
     .filter((p) => p.destination);
-}
-
-// The Monday run, from the reconcile job (every 15 minutes). With RazorpayX it
-// pays everyone due; a creator paid in the last 6 days is skipped, so the run
-// happens once a week however often the job fires. Without RazorpayX it does
-// nothing: the admin pays the due list by hand.
-export async function runWeeklyPayouts(now = Date.now()): Promise<{ paid: number; skipped: number; errors: number }> {
-  const summary = { paid: 0, skipped: 0, errors: 0 };
-  if (!payoutsEnabled() || !inPayoutWindow(now)) return summary;
-  const due = await duePayouts();
-  if (!due.length) return summary;
-  const { data: recent } = await createAdminClient()
-    .from("payouts")
-    .select("creator_id")
-    .in("creator_id", due.map((d) => d.id))
-    .gt("created_at", new Date(now - 6 * 86_400_000).toISOString());
-  const paidThisWeek = new Set((recent ?? []).map((r) => r.creator_id as string));
-  for (const creator of due) {
-    if (paidThisWeek.has(creator.id)) {
-      summary.skipped++;
-      continue;
-    }
-    try {
-      const result = await payCreator(creator.id);
-      if (result.ok) summary.paid++;
-      else summary.skipped++;
-    } catch (e) {
-      summary.errors++;
-      console.error(`[payouts] weekly ${creator.id}:`, (e as Error).message);
-    }
-  }
-  return summary;
 }

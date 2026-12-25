@@ -11,7 +11,7 @@ import { env } from "@/lib/env";
 import { isCountryCode } from "@/lib/countries";
 import { formatMoney, rupeesToPaise } from "@/lib/money";
 import { refundPayment } from "@/lib/razorpay";
-import { payCreator, recordManualPayout } from "@/lib/payouts";
+import { recordManualPayout } from "@/lib/payouts";
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -244,17 +244,6 @@ export async function markPayoutPaid(_prev: ActionState, formData: FormData): Pr
   if (!result.ok) return { error: result.reason };
   revalidatePath("/admin/payouts");
   return { ok: "Recorded. The creator has been emailed." };
-}
-
-// Pays the creator's payable balance now through RazorpayX.
-export async function payCreatorNow(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = await requireAdmin();
-  const creatorId = String(formData.get("creator_id") ?? "");
-  if (!z.uuid().safeParse(creatorId).success) return { error: "Invalid creator" };
-  const result = await payCreator(creatorId, { createdBy: admin.id });
-  if (!result.ok) return { error: result.reason };
-  revalidatePath("/admin/payouts");
-  return { ok: `${formatMoney(result.amountPaise, "INR")} ${result.status === "processed" ? "sent" : "on its way"}.` };
 }
 
 // Stops (or restarts) a creator's payouts, for example while checking their details.
