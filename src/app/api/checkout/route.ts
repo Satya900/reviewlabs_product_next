@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createOrder as createRazorpayOrder } from "@/lib/razorpay";
 import { env } from "@/lib/env";
+import { checkoutDescription } from "@/lib/checkout-text";
 import { clientIp } from "@/lib/request";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { applyCoupon } from "@/lib/coupons";
@@ -142,7 +143,7 @@ export async function POST(request: Request) {
       amount: amountPaise,
       currency: page.currency,
       keyId: env.razorpayKeyId(),
-      description: offer ? `${page.title} + ${offer.title}` : page.title,
+      description: checkoutDescription(offer ? `${page.title} + ${offer.title}` : page.title),
     });
   } catch (e) {
     console.error("[checkout] razorpay order", (e as Error).message);
