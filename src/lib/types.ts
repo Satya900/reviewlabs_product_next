@@ -129,3 +129,19 @@ export type OfferFile = {
   size_bytes: number;
   content_type: string | null;
 };
+
+export type Payout = {
+  id: string;
+  creator_id: string;
+  amount_paise: number;
+  method: "upi" | "bank_transfer" | "other";
+  provider: "manual" | "razorpayx";
+  status: "queued" | "processing" | "processed" | "failed" | "reversed" | "cancelled";
+  reference: string | null;
+  utr: string | null;
+  mode: string | null;
+  destination_label: string | null;
+  failure_reason: string | null;
+  created_at: string;
+  processed_at: string | null;
+};

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { createCreatorAccount, grantCreatorPlan, markEmailVerified, refundOrder, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
+import { createCreatorAccount, grantCreatorPlan, markEmailVerified, markPayoutPaid, refundOrder, setPayoutsPaused, resendCreatorVerification, revokeCreatorPlan, setCreatorCountry } from "./actions";
 import { COUNTRIES } from "@/lib/countries";
 import Link from "next/link";
 import { Button, Field, FormMessage, Notice, buttonClass, cx, inputClass } from "@/components/ui";
@@ -177,6 +177,34 @@ export function RefundForm({ orderId }: { orderId: string }) {
         <Button loading={pending} type="submit" variant="danger" disabled={pending} className="px-3 py-1">{pending ? "Wait" : "Refund"}</Button>
         <Button type="button" variant="secondary" onClick={() => setOpen(false)} className="px-3 py-1">Cancel</Button>
       </div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+// A due payout: after sending the bank transfer, record it with its UTR.
+export function PayoutActions({ creatorId, amount }: { creatorId: string; amount: string }) {
+  const [markState, markAction, marking] = useActionState(markPayoutPaid, null);
+  return (
+    <div className="w-60 space-y-3">
+      <form action={markAction} className="space-y-2">
+        <input type="hidden" name="creator_id" value={creatorId} />
+        <input name="amount" defaultValue={amount} placeholder="Amount sent" inputMode="decimal" className={inputClass} />
+        <input name="utr" placeholder="Bank reference (UTR)" className={inputClass} />
+        <Button loading={marking} type="submit" variant="secondary" disabled={marking} className="w-full">{marking ? "Saving" : "Mark paid"}</Button>
+        <FormMessage state={markState} />
+      </form>
+    </div>
+  );
+}
+
+export function PausePayoutsForm({ creatorId, paused }: { creatorId: string; paused: boolean }) {
+  const [state, action, pending] = useActionState(setPayoutsPaused, null);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="creator_id" value={creatorId} />
+      <input type="hidden" name="paused" value={paused ? "false" : "true"} />
+      <Button loading={pending} type="submit" variant="secondary" disabled={pending}>{paused ? "Restart payouts" : "Pause payouts"}</Button>
       <FormMessage state={state} />
     </form>
   );
