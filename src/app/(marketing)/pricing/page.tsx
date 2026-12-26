@@ -2,10 +2,10 @@ import Link from "next/link";
 import { CheckList, CtaBand, Faq, Icon, PageHero, Section, SectionHead } from "@/components/marketing";
 import { buttonClass, cx } from "@/components/ui";
 import { creatorFeatures, planMatrix, priceLabel, proFeatures, yearlySaving, type PlanCell, type Tier } from "@/lib/plans";
-import { softwareJsonLd } from "@/lib/structured-data";
+import { pageJsonLd, softwareJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "Pricing",
+  title: `Pricing: plans from ${priceLabel("creator", "month")} a month, 0% platform fee`,
   description: `Reviewlabs plans: Creator ${priceLabel("creator", "month")}/month and Pro ${priceLabel("pro", "month")}/month. 7-day free trial, 0% platform fee, weekly payouts.`,
   alternates: { canonical: "/pricing" },
 };
@@ -40,12 +40,18 @@ function Prices({ tier, dark }: { tier: Tier; dark?: boolean }) {
 export default function Pricing() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Pricing", path: "/pricing", description: metadata.description }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLd() }} />
       <PageHero
         kicker="Pricing"
-        title="0% platform fee. Keep what you sell."
+        title={`Plans from ${priceLabel("creator", "month")} a month. 0% platform fee.`}
         sub="Two simple plans in US dollars, and we never take a cut of your sales. Buyers pay by card; the payment gateway's charge is passed on at cost."
-      />
+      >
+        {/* On a phone the plan cards start below the fold, so the trial button comes up here. */}
+        <div className="flex flex-wrap gap-3 pt-1 lg:hidden">
+          <Link href="/signup" className={cx(buttonClass.primary, "h-12 px-6")}>Start 7-day free trial</Link>
+        </div>
+      </PageHero>
 
       <Section className="pt-4 md:pt-8">
         <div className="grid gap-6 lg:grid-cols-3">

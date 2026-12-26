@@ -1,10 +1,10 @@
 import { CtaBand, FeatureCard, PageHero, Section, SectionHead } from "@/components/marketing";
 import { priceLabel } from "@/lib/plans";
 import { site } from "@/lib/site";
-import { founderJsonLd } from "@/lib/structured-data";
+import { founderJsonLd, pageJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "About",
+  title: "About Reviewlabs and Veyrn Labs",
   description: "Reviewlabs is built by Veyrn Labs, founded by Satyabrata Mohanty, to make selling a digital file as simple as sharing a link.",
   alternates: { canonical: "/about" },
 };
@@ -12,6 +12,7 @@ export const metadata = {
 export default function About() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "About", path: "/about", description: metadata.description }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: founderJsonLd() }} />
       <PageHero kicker="About" title="We make selling a file as simple as sharing one." sub={site.entityLine} />
 

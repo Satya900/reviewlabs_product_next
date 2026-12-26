@@ -160,7 +160,7 @@ export default function Home() {
       <Section>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHead kicker="Everything included" title="Everything you need to sell files and grow." />
-          <Link href="/features" className="link text-[16px]">All features →</Link>
+          <Link href="/features" className="link inline-flex min-h-11 items-center text-[16px]">All features →</Link>
         </div>
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard icon="page" title="Payment pages">A rich description with images, a cover and your own checkout questions, on a page that loads fast on any phone.</FeatureCard>

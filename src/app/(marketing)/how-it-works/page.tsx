@@ -1,7 +1,8 @@
-import { CheckList, CtaBand, FeatureCard, PageHero, Section, SectionHead, Steps } from "@/components/marketing";
+import { CheckList, CtaBand, Faq, FeatureCard, PageHero, Section, SectionHead, Steps } from "@/components/marketing";
+import { pageJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "How it works",
+  title: "How selling a digital product works",
   description: "Make a payment page, share the link, get paid: how Reviewlabs takes you from a file on your laptop to a sale delivered automatically.",
   alternates: { canonical: "/how-it-works" },
 };
@@ -9,6 +10,7 @@ export const metadata = {
 export default function HowItWorks() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "How it works", path: "/how-it-works", description: metadata.description }) }} />
       <PageHero
         kicker="How it works"
         title="From a file on your laptop to money in your account."
@@ -59,6 +61,22 @@ export default function HowItWorks() {
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           <FeatureCard icon="store" title="Your storefront">reviewlabs.space/@yourname collects every product and free download on one page. Put it in your bio and forget about changing links.</FeatureCard>
           <FeatureCard icon="magnet" title="Your lead magnets">Offer a free file for an email. Visitors get it instantly, you get a lead, and the thank-you screen can point them to a paid product.</FeatureCard>
+        </div>
+      </Section>
+
+      <Section tone="soft">
+        <div className="mx-auto max-w-3xl">
+          <SectionHead center kicker="Questions" title="How it works, in plain answers." />
+          <div className="mt-8">
+            <Faq
+              items={[
+                { q: "What do I need to start selling on Reviewlabs?", a: "An email address and the file you want to sell. Create an account, verify your email, make a payment page with a title, price and file, and set it live. You don't need a website, a company or any technical setup, and you can add your bank account later." },
+                { q: "What happens after a buyer pays?", a: "The payment gateway confirms the payment to our server, the download button appears on the buyer's thank-you page within seconds, and a receipt with the download link goes to their email. The sale is added to your dashboard and your earnings straight away." },
+                { q: "How does the money reach my bank?", a: "Buyers pay us by card in US dollars, and each sale is added to your earnings after the gateway charge. Every Monday we pay out sales that are at least 7 days old, minus any refunds, to the bank account in your Settings, settled in your local currency as the applicable rules and regulations require." },
+                { q: "What if a payment fails or the buyer closes the tab?", a: "Nothing is lost. A sale only counts once the gateway confirms it, and a background check asks the gateway about any order we haven't heard back on. If the money arrived, the buyer still gets their file by email, even if they closed the page." },
+              ]}
+            />
+          </div>
         </div>
       </Section>
 
