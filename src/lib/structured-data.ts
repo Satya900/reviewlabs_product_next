@@ -103,3 +103,23 @@ export function productJsonLd(p: { title: string; description: string; url: stri
     },
   });
 }
+
+// A marketing page under the home page: its breadcrumb trail, and the page as
+// part of the site, about the product.
+export function pageJsonLd(p: { name: string; path: string; description: string }): string {
+  const url = `${BASE}${p.path}`;
+  return json({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebPage", "@id": `${url}#webpage`, url, name: p.name, description: p.description, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": SOFTWARE_ID }, breadcrumb: { "@id": `${url}#breadcrumb` } },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: site.name, item: BASE },
+          { "@type": "ListItem", position: 2, name: p.name, item: url },
+        ],
+      },
+    ],
+  });
+}

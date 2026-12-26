@@ -22,10 +22,10 @@ export function SiteFooter() {
         {footerColumns.map((col) => (
           <div key={col.title}>
             <p className="text-[14px] font-semibold text-ink">{col.title}</p>
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-3 sm:space-y-1">
               {col.links.map((l) => (
                 <li key={l.label}>
-                  <Link href={l.href} className="inline-block py-1 text-[14px] text-body">{l.label}</Link>
+                  <Link href={l.href} className="inline-flex min-h-11 items-center text-[14px] text-body sm:min-h-0 sm:py-1">{l.label}</Link>
                 </li>
               ))}
             </ul>
@@ -70,7 +70,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-[1100px] flex-wrap justify-between gap-3">
           <p>Sold through {site.name} by {site.legalName}. Payments by Razorpay.</p>
           <p className="flex flex-wrap gap-x-4">
-            {legalLinks.map((l) => <Link key={l.href} href={l.href} className="py-1.5">{l.label}</Link>)}
+            {legalLinks.map((l) => <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center sm:min-h-0 sm:py-1.5">{l.label}</Link>)}
           </p>
         </div>
       </footer>

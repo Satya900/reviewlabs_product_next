@@ -3,9 +3,10 @@ import { CheckList, Faq, PageHero, Section, SectionHead, Steps } from "@/compone
 import { priceLabel } from "@/lib/plans";
 import { site } from "@/lib/site";
 import { CustomForm } from "./custom-form";
+import { pageJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "Custom plan",
+  title: "Custom plan for high-volume creators",
   description: "Selling at scale? Tell us what you sell and get a custom Reviewlabs plan: setup done for you, migration from other platforms and tailored pricing.",
   alternates: { canonical: "/custom" },
 };
@@ -13,6 +14,7 @@ export const metadata = {
 export default function CustomPlan() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Custom plan", path: "/custom", description: metadata.description }) }} />
       <PageHero
         kicker="Custom plan"
         title="Selling at scale? Let's set it up together."

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { CheckList, CtaBand, Icon, Kicker, PageHero, Section, SectionHead, type IconName } from "@/components/marketing";
+import { CheckList, CtaBand, Faq, Icon, Kicker, PageHero, Section, SectionHead, type IconName } from "@/components/marketing";
 import { cx } from "@/components/ui";
+import { pageJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "Features",
+  title: "Features: payment pages, storefront and lead magnets",
   description: "Payment pages, instant file delivery, a link-in-bio storefront, lead magnets, coupons and sales tracking: everything Reviewlabs gives creators.",
   alternates: { canonical: "/features" },
 };
@@ -32,6 +33,7 @@ function Group({ icon, kicker, title, sub, items, mock, flip, tone }: { icon: Ic
 export default function Features() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Features", path: "/features", description: metadata.description }) }} />
       <PageHero
         dark
         kicker="Features"
@@ -243,6 +245,22 @@ export default function Features() {
               <p className="mt-1 text-[15px] text-body">{body}</p>
             </div>
           ))}
+        </div>
+      </Section>
+
+      <Section tone="soft">
+        <div className="mx-auto max-w-3xl">
+          <SectionHead center kicker="Questions" title="Features, in plain answers." />
+          <div className="mt-8">
+            <Faq
+              items={[
+                { q: "What can I sell with Reviewlabs?", a: "Anything that fits in a file or a link: ebooks, PDFs, Notion and Canva templates, Lightroom presets, study notes, workbooks, sample packs and more. Upload the file, or paste a Drive, Notion or Canva link, and each product gets its own payment page." },
+                { q: "What is a link-in-bio storefront?", a: "One page at reviewlabs.space/@yourname with your photo, bio, social links and every product and free download you choose, in your order. Put that one link in your Instagram or YouTube bio. It's included on every plan." },
+                { q: "What is a lead magnet?", a: "A free file people get in exchange for their name and email. You can turn on email verification codes, ask your own questions and export every lead as a CSV. The thank-you screen can recommend one of your paid products." },
+                { q: "Which features need the Pro plan?", a: "Pro adds the tools that grow sales: Instagram AutoDM, email broadcasts, coupons, an add-on offer at checkout, advanced analytics and removing the Reviewlabs badge. Everything you need to sell is on Creator." },
+              ]}
+            />
+          </div>
         </div>
       </Section>
 
