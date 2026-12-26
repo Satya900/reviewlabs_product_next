@@ -1,8 +1,9 @@
 import { FeatureCard, PageHero, Section } from "@/components/marketing";
 import { site } from "@/lib/site";
+import { pageJsonLd } from "@/lib/structured-data";
 
 export const metadata = {
-  title: "Contact us",
+  title: "Contact us: orders, refunds and selling",
   description: "Email Reviewlabs about an order, a refund or selling on Reviewlabs. A person replies within one working day, Monday to Saturday.",
   alternates: { canonical: "/contact" },
 };
@@ -10,7 +11,8 @@ export const metadata = {
 export default function Contact() {
   return (
     <>
-      <PageHero kicker="Contact" title="Talk to a person." sub="Questions about an order, a refund, or joining as a creator. We reply within one working day." />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Contact", path: "/contact", description: metadata.description }) }} />
+      <PageHero kicker="Contact" title="Contact Reviewlabs. A person replies." sub="Questions about an order, a refund, or joining as a creator. We reply within one working day." />
       <Section className="pt-4 md:pt-8">
         <div className="grid gap-6 md:grid-cols-3">
           <div className="rounded-3xl bg-dark p-8 text-white md:col-span-1">
