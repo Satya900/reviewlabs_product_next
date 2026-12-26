@@ -13,7 +13,7 @@ export default function About() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: founderJsonLd() }} />
-      <PageHero kicker="About" title="We make selling a file as simple as sharing one." sub={site.description} />
+      <PageHero kicker="About" title="We make selling a file as simple as sharing one." sub={site.entityLine} />
 
       <Section className="pt-4 md:pt-8">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">

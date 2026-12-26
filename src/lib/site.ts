@@ -2,6 +2,8 @@
 export const site = {
   name: "Reviewlabs",
   tagline: "Sell your ebooks. Online.",
+  // What Reviewlabs is, in one sentence, for the top of the home and About pages.
+  entityLine: "Reviewlabs, by Veyrn Labs, is a payment-page and link-in-bio store for creators who sell ebooks, templates and other digital files, with 0% platform fee.",
   description: "Payment pages, a link-in-bio storefront and lead magnets for creators who sell ebooks, templates and other digital files, with 0% platform fee.",
   // Reviewlabs is a product (brand) of Veyrn Labs, a sole proprietorship
   // registered for GST in the proprietor's name.

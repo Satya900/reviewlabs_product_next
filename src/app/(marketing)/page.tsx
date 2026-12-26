@@ -41,9 +41,9 @@ export default function Home() {
             <Kicker dark>For creators everywhere</Kicker>
             <h1 className="display text-[44px] sm:text-[64px] lg:text-[80px]">Sell your ebook from a single link.</h1>
             <p className="max-w-xl text-[18px] text-on-dark-soft sm:text-[20px]">
-              Make a payment page in about five minutes. Buyers pay in US dollars with any debit or credit card, the file
-              lands in their inbox, and your earnings are paid to your bank every week. Add a link-in-bio storefront, free
-              lead magnets and Instagram AutoDM to grow. 0% platform fee on every sale.
+              {site.entityLine} Make a payment page in about five minutes. Buyers pay in US dollars with any debit or credit card, the file
+              lands in their inbox, and your earnings are paid to your bank every week. Grow with free lead magnets and
+              Instagram AutoDM.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className={buttonClass.hero}>Start 7-day free trial</Link>
@@ -151,6 +151,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
+            <p className="col-span-2 text-center text-[13px] text-muted">An example storefront and lead magnet, for illustration.</p>
           </div>
         </div>
       </Section>
