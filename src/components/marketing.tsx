@@ -184,7 +184,12 @@ export function CtaBand({ title, sub, primary, secondary }: { title: ReactNode; 
 }
 
 // Page-level hero for inner pages.
-export function PageHero({ kicker, title, sub, dark, children }: { kicker?: string; title: ReactNode; sub?: ReactNode; dark?: boolean; children?: ReactNode }) {
+// "2026-12-28" -> "28 December 2026", the format the policy pages use.
+export const formatUpdated = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
+
+// updated: ISO date of the page's last real content change, shown under the
+// intro and matching the dateModified in its schema.
+export function PageHero({ kicker, title, sub, dark, updated, children }: { kicker?: string; title: ReactNode; sub?: ReactNode; dark?: boolean; updated?: string; children?: ReactNode }) {
   return (
     <Section tone={dark ? "dark" : "light"} className={cx("relative overflow-hidden", dark ? "md:py-28" : "pb-8 md:pb-12")}>
       {dark && <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[560px] rounded-full bg-primary/30 blur-[140px]" />}
@@ -192,6 +197,7 @@ export function PageHero({ kicker, title, sub, dark, children }: { kicker?: stri
         {kicker && <Kicker dark={dark}>{kicker}</Kicker>}
         <h1 className="display text-[44px] sm:text-[56px] md:text-[64px]">{title}</h1>
         {sub && <p className={cx("text-[18px] sm:text-[20px]", dark ? "text-on-dark-soft" : "text-body")}>{sub}</p>}
+        {updated && <p className={cx("text-[13px]", dark ? "text-on-dark-soft" : "text-muted")}>Last updated <time dateTime={updated}>{formatUpdated(updated)}</time></p>}
         {children}
       </div>
     </Section>

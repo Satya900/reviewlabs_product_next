@@ -9,6 +9,9 @@ export const metadata = {
   alternates: { canonical: "/features" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-28";
+
 function MockFrame({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx("rounded-3xl border border-hairline bg-canvas p-6 shadow-soft", className)}>{children}</div>;
 }
@@ -33,8 +36,8 @@ function Group({ icon, kicker, title, sub, items, mock, flip, tone }: { icon: Ic
 export default function Features() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Features", path: "/features", description: metadata.description }) }} />
-      <PageHero
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Features", path: "/features", description: metadata.description, updated: UPDATED }) }} />
+      <PageHero updated={UPDATED}
         dark
         kicker="Features"
         title="Everything you need to sell a file and grow an audience."
@@ -73,8 +76,8 @@ export default function Features() {
         flip
         icon="bolt"
         kicker="Deliver"
-        title="Files arrive while you sleep."
-        sub="The moment a payment is confirmed, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
+        title="How fast do buyers get their file?"
+        sub="Straight away. The moment a payment is confirmed, the buyer sees a download button and gets an email with the same links. Files up to 10 MB are attached to the email too. You do nothing."
         items={[
           "Lifetime access. Links never expire",
           "Lost the email? Buyers request their links again by email",
@@ -203,8 +206,8 @@ export default function Features() {
         flip
         icon="ledger"
         kicker="Get paid"
-        title="Paid to your bank, every week."
-        sub="Buyers pay in US dollars by card. Each sale is added to your earnings, and every Monday the sales that are at least 7 days old are paid to your bank account. Every sale, gateway charge, refund and payout is a line you can check."
+        title="When do creators get paid?"
+        sub="Every Monday, for sales at least 7 days old, paid to your bank account. Buyers pay in US dollars by card, and each sale is added to your earnings straight away. Every sale, gateway charge, refund and payout is a line you can check."
         items={[
           "Buyers pay with any debit or credit card, in US dollars",
           "0% platform fee; the payment gateway's charge is passed on at cost and shown on each sale",

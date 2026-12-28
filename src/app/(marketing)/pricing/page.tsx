@@ -10,6 +10,9 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-26";
+
 function Cell({ value }: { value: PlanCell }) {
   if (value === true) return <Icon name="check" className="mx-auto size-5 text-up" />;
   if (value === false) return <span className="text-muted-soft" aria-label="Not included">–</span>;
@@ -40,9 +43,9 @@ function Prices({ tier, dark }: { tier: Tier; dark?: boolean }) {
 export default function Pricing() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Pricing", path: "/pricing", description: metadata.description }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Pricing", path: "/pricing", description: metadata.description, updated: UPDATED }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLd() }} />
-      <PageHero
+      <PageHero updated={UPDATED}
         kicker="Pricing"
         title={`Plans from ${priceLabel("creator", "month")} a month. 0% platform fee.`}
         sub="Two simple plans in US dollars, and we never take a cut of your sales. Buyers pay by card; the payment gateway's charge is passed on at cost."

@@ -11,11 +11,14 @@ export const metadata = {
   alternates: { canonical: "/custom" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-28";
+
 export default function CustomPlan() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Custom plan", path: "/custom", description: metadata.description }) }} />
-      <PageHero
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Custom plan", path: "/custom", description: metadata.description, updated: UPDATED }) }} />
+      <PageHero updated={UPDATED}
         kicker="Custom plan"
         title="Selling at scale? Let's set it up together."
         sub="Tell us what you sell and what you need. We'll get back within one working day with a plan and pricing that fits."
