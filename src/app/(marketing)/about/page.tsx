@@ -9,12 +9,15 @@ export const metadata = {
   alternates: { canonical: "/about" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-28";
+
 export default function About() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "About", path: "/about", description: metadata.description }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "About", path: "/about", description: metadata.description, updated: UPDATED }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: founderJsonLd() }} />
-      <PageHero kicker="About" title="We make selling a file as simple as sharing one." sub={site.entityLine} />
+      <PageHero updated={UPDATED} kicker="About" title="We make selling a file as simple as sharing one." sub={site.entityLine} />
 
       <Section className="pt-4 md:pt-8">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">

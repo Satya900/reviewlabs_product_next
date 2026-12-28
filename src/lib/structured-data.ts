@@ -106,12 +106,12 @@ export function productJsonLd(p: { title: string; description: string; url: stri
 
 // A marketing page under the home page: its breadcrumb trail, and the page as
 // part of the site, about the product.
-export function pageJsonLd(p: { name: string; path: string; description: string }): string {
+export function pageJsonLd(p: { name: string; path: string; description: string; updated?: string }): string {
   const url = `${BASE}${p.path}`;
   return json({
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebPage", "@id": `${url}#webpage`, url, name: p.name, description: p.description, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": SOFTWARE_ID }, breadcrumb: { "@id": `${url}#breadcrumb` } },
+      { "@type": "WebPage", "@id": `${url}#webpage`, url, name: p.name, description: p.description, isPartOf: { "@id": `${BASE}/#website` }, about: { "@id": SOFTWARE_ID }, breadcrumb: { "@id": `${url}#breadcrumb` }, ...(p.updated ? { dateModified: p.updated } : {}) },
       {
         "@type": "BreadcrumbList",
         "@id": `${url}#breadcrumb`,

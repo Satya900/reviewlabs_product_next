@@ -8,11 +8,14 @@ export const metadata = {
   alternates: { canonical: "/contact" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-28";
+
 export default function Contact() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Contact", path: "/contact", description: metadata.description }) }} />
-      <PageHero kicker="Contact" title="Contact Reviewlabs. A person replies." sub="Questions about an order, a refund, or joining as a creator. We reply within one working day." />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "Contact", path: "/contact", description: metadata.description, updated: UPDATED }) }} />
+      <PageHero updated={UPDATED} kicker="Contact" title="Contact Reviewlabs. A person replies." sub="Questions about an order, a refund, or joining as a creator. We reply within one working day." />
       <Section className="pt-4 md:pt-8">
         <div className="grid gap-6 md:grid-cols-3">
           <div className="rounded-3xl bg-dark p-8 text-white md:col-span-1">

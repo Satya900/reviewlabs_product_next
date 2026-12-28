@@ -7,11 +7,14 @@ export const metadata = {
   alternates: { canonical: "/how-it-works" },
 };
 
+// Last real content change; shown under the intro and sent as dateModified.
+const UPDATED = "2026-12-28";
+
 export default function HowItWorks() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "How it works", path: "/how-it-works", description: metadata.description }) }} />
-      <PageHero
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageJsonLd({ name: "How it works", path: "/how-it-works", description: metadata.description, updated: UPDATED }) }} />
+      <PageHero updated={UPDATED}
         kicker="How it works"
         title="From a file on your laptop to money in your account."
         sub="Here is exactly what happens for you, for your buyer, and behind the page."
@@ -31,7 +34,7 @@ export default function HowItWorks() {
       </Section>
 
       <Section tone="soft">
-        <SectionHead kicker="For your buyer" title="Paying takes under a minute." />
+        <SectionHead kicker="For your buyer" title="How does a buyer pay and get the file?" sub="In under a minute, in four steps." />
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <FeatureCard icon="page" title="1. Open your link">They see your product, price and what&apos;s included.</FeatureCard>
           <FeatureCard icon="upi" title="2. Pay">Name and email, then any debit or credit card, in US dollars.</FeatureCard>
