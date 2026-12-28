@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/money";
+import { site } from "@/lib/site";
 import {
   canUpgradeInOneClick,
   creatorFeatures,
@@ -122,7 +123,7 @@ export default async function BillingPage() {
             {profile.plan_status === "cancelling" ? `Ends on ${periodEnd}.` : periodEnd ? `Next charge on ${periodEnd}.` : "Active."}
           </p>
           {tier === "creator" && !canUpgrade && (
-            <p className="mt-2 text-[14px] text-body">Want AutoDM, coupons, the add-on offer and advanced analytics? <a href={`mailto:satyabrata@veyrnlabs.com?subject=Switch%20to%20Pro`} className="link">Write to us</a> and we&apos;ll move you to Pro.</p>
+            <p className="mt-2 text-[14px] text-body">Want AutoDM, coupons, the add-on offer and advanced analytics? <a href={`mailto:${site.supportEmail}?subject=Switch%20to%20Pro`} className="link">Write to us</a> and we&apos;ll move you to Pro.</p>
           )}
         </Panel>
       ) : !profile.is_admin && profile.residence_country ? (

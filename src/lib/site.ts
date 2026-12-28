@@ -12,7 +12,7 @@ export const site = {
   founderLinkedIn: "https://www.linkedin.com/in/satyabratame",
   city: "Bengaluru",
   entity: "a sole proprietorship of Satyabrata Mohanty",
-  supportEmail: "satyabrata@veyrnlabs.com",
+  supportEmail: "support@reviewlabs.space",
   // Plan prices in US cents. Yearly = 10 months.
   creatorMonthlyCents: 900,
   creatorYearlyCents: 9000,
